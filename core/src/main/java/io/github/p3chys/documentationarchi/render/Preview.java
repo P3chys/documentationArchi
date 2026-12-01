@@ -35,7 +35,7 @@ public final class Preview {
     public static String page(Doc doc, DocPage page, KeywordRules rules, String pictureUrl, Set<Assets.Asset> used) {
         HtmlDialect dialect = HtmlDialect.preview(doc, pictureUrl);
         return document(page.title, "<h1>" + title(page.title, rules, dialect) + "</h1>"
-                + PageBody.render(doc, page, dialect, rules, used));
+                + PageBody.render(doc, page, dialect, rules, used), rules.hafTypes());
     }
 
     /**
@@ -66,12 +66,12 @@ public final class Preview {
                     .append("</p>").append(PageBody.render(doc, alone, dialect, rules, used));
             title = title == null ? entry.name : title;
         }
-        return title == null ? null : document(title, body.toString());
+        return title == null ? null : document(title, body.toString(), rules.hafTypes());
     }
 
     /** A line of text in place of a page, such as why there is nothing to show. */
     public static String message(String text) {
-        return document("Documentation Preview", "<p class=\"preview-message\">" + Xml.escape(text) + "</p>");
+        return document("Documentation Preview", "<p class=\"preview-message\">" + Xml.escape(text) + "</p>", false);
     }
 
     /** The id a link of the preview leads to, null for any other location. */
@@ -85,12 +85,15 @@ public final class Preview {
         return rules.heading(1) == null ? escaped : dialect.styled(escaped, rules.heading(1));
     }
 
-    /** IE, the browser of older Archi on Windows, renders as IE 7 unless told otherwise. */
-    private static String document(String title, String body) {
+    /**
+     * IE, the browser of older Archi on Windows, renders as IE 7 unless told otherwise. The body as the exported page
+     * has it, so the style sheet's rules for HaF's look apply here too.
+     */
+    private static String document(String title, String body, boolean haf) {
         return "<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><meta charset=\"utf-8\"/>"
                 + "<meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"/><title>" + Xml.escape(title) + "</title>"
                 + "<style>" + STYLE + "body { max-width: none; } .preview-where, .preview-message { color: #6b778c; }"
-                + "</style></head><body>" + body + "</body></html>\n";
+                + "</style></head><body" + (haf ? " class=\"haf\"" : "") + "><main>" + body + "</main></body></html>\n";
     }
 
     private static String resource(String name) {

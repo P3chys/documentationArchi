@@ -94,6 +94,15 @@ class PreviewTest {
     }
 
     @Test
+    void hafLookAppliesToThePreviewAsToTheExportedPage() {
+        KeywordRules haf = KeywordRules.parse("type style haf");
+
+        assertThat(Preview.page(doc, view, haf, null, used)).contains("<body class=\"haf\"><main><h1>");
+        assertThat(Preview.elements(doc, List.of("e2"), haf, used)).contains("<body class=\"haf\"><main>");
+        assertThat(Preview.page(doc, view, KeywordRules.defaults(), null, used)).contains("<body><main><h1>");
+    }
+
+    @Test
     void elementIsItsDescriptionNamingThePageItIsOn() {
         String html = Preview.elements(doc, List.of("e2"), KeywordRules.defaults(), used);
 

@@ -111,6 +111,26 @@ class ExporterTest {
     }
 
     @Test
+    void markdownPagesLinkLikeHtml() throws Exception {
+        export(Format.MARKDOWN);
+
+        String index = Files.readString(folder.resolve("markdown/index.md"));
+        assertThat(index).startsWith("# Žluťoučký model\n").contains("(prehled-souhrn.md)").contains("(prehled.md)");
+
+        String view1 = Files.readString(folder.resolve("markdown/prehled-souhrn.md"));
+        assertThat(view1).startsWith("[Žluťoučký model](index.md)\n\n# Přehled & \\<souhrn>\n")
+                .contains("![Přehled & \\<souhrn>](images/prehled-souhrn.png)")
+                .contains("<a id=\"e-e1\"></a>\n### <\\<Business Actor>> Klient")
+                .contains("[Portal](prehled.md#e-e2)")
+                .contains("> **WARNING**").contains("`RISK`")
+                .contains("(https://example.com/x?a=1&b=2)")
+                .doesNotContain("<span").doesNotContain("<small").doesNotContain("<map");
+        assertThat(folder.resolve("markdown/images/prehled-souhrn.png")).exists();
+        assertThat(Files.readString(folder.resolve("markdown/prehled.md"))).contains("[Klient](prehled-souhrn.md#e-e1)");
+        assertThat(folder.resolve("html")).doesNotExist();
+    }
+
+    @Test
     void storageFormatUsesConfluenceMacros() throws Exception {
         export(Format.CONFLUENCE);
 
@@ -512,7 +532,7 @@ class ExporterTest {
             }
         });
         assertThat(steps).containsExactly("Writing HTML pages", "Writing the PDF", "Writing Confluence pages",
-                "Replacing the previous export");
+                "Writing Markdown pages", "Replacing the previous export");
     }
 
     private static List<String> names(Path folder) throws IOException {

@@ -41,7 +41,7 @@ final class Prefs {
         store.setDefault(SHOW_VIEWS, true);
         store.setDefault(SHOW_WORK_PACKAGES, true);
         for (Format format : Format.values()) {
-            store.setDefault(FORMAT + format.name().toLowerCase(Locale.ROOT), true);
+            store.setDefault(FORMAT + format.name().toLowerCase(Locale.ROOT), Format.defaults().contains(format));
         }
         return store;
     }

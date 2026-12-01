@@ -1,7 +1,7 @@
 # documentationArchi
 
 An [Archi](https://www.archimatetool.com) plugin that turns an ArchiMate model into readable documentation: **HTML
-pages**, a **PDF document** and **Confluence pages**. You get one page per view, with its picture and a description of
+pages**, a **PDF document**, **Confluence pages** and, when you ask, **Markdown pages**. You get one page per view, with its picture and a description of
 every element on it, formatted from the descriptions you already write in Archi.
 
 Requires Archi 4.9 or later. One plugin file works with every Archi version, on Windows and macOS.
@@ -57,7 +57,7 @@ What you right-clicked decides what is exported:
 | a relationship | the elements at both ends |
 | objects in a view | their elements; a note or group means its view |
 
-The dialog asks for a folder and the formats (HTML, PDF, Confluence). The export goes into a subfolder named after
+The dialog asks for a folder and the formats (HTML, PDF, Confluence, Markdown). The export goes into a subfolder named after
 what is exported: the model, the work package, the view, the element or the folder (several: the first three names
 and "and 2 more"), so exporting one view does not replace the export of another, and you're asked before files in it are replaced. When it finishes, **Open Folder** shows the result:
 
@@ -67,7 +67,14 @@ and "and 2 more"), so exporting one view does not replace the export of another,
   html/images/, html/assets/, html/style.css
   <name>.pdf, assets/                  (assets/ holds the files the PDF links to)
   confluence/pages/, confluence/attachments/, confluence/manifest.json, confluence/upload_to_confluence.py
+  markdown/index.md, markdown/<view>.md, markdown/images/, markdown/assets/
 ```
+
+**Markdown pages** are for a Git repository, a GitHub or GitLab wiki, or reading as text: one `.md` file per page
+(GitHub-flavoured Markdown), with the view's picture, the descriptions, tables, SQL blocks and links between the pages
+and to each element's description. Markdown has no colours or text sizes, so the formatting keeps bold, italic,
+strikethrough and code; panels become quotes with their title in bold, tags become `CODE` labels, and a view's picture
+is not clickable. Markdown is not ticked until you tick it once; the dialog remembers your choice.
 
 The export runs in the background, so you can keep working; the Progress view shows the view being drawn and the
 format being written, and **Cancel** there stops it. A re-export replaces the folders it owns (`html/`, `assets/`,
@@ -591,7 +598,7 @@ profile "Sales team" views="Order flow",Overview output=docs/sales
 | Setting | Meaning |
 |---------|---------|
 | `folders=` `views=` `workpackages=` | what to export, comma separated, as on the command line; none: the whole model. Work packages cannot be combined with folders or views |
-| `formats=` | `html`, `pdf`, `confluence` |
+| `formats=` | `html`, `pdf`, `confluence`, `markdown` |
 | `exclude=` | more labels to leave out, on top of the `exclude label` lines |
 | `hide=` | more property keys never to print (`*` at the end matches any ending) |
 | `language=` | `en` or `cs` |
@@ -650,10 +657,10 @@ For CI and scheduled documentation builds, through Archi's command line:
 
 ```bash
 Archi -application com.archimatetool.commandline.app -consoleLog -nosplash \
-  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence]
+  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence,markdown]
 ```
 
-This exports the whole model; formats default to all three. Missing assets are logged as errors. More options:
+This exports the whole model; formats default to HTML, PDF and Confluence (add `markdown` to get Markdown too). Missing assets are logged as errors. More options:
 
 | `--documentation.workPackages KEY[,KEY]` | only these work packages: names, or the ticket key a name starts with (`RBWDP-20025`) |
 | `--documentation.views a,b` | only these views: names or ids |
@@ -672,7 +679,7 @@ view or element name that matches several) is an error that lists what was not f
 (and no `output=` in the profile) the export goes to the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder;
 the log says which. A failing run prints its message and exits with code 1 without any error dialog, with or without
 Archi's `--abortOnException`; so does a run whose output folder lacks what the formats promise (`html/index.html`, the
-PDF, `confluence/manifest.json`). The model's `documentation.rules` file is used automatically; an invalid one fails
+PDF, `confluence/manifest.json`, `markdown/index.md`). The model's `documentation.rules` file is used automatically; an invalid one fails
 the run.
 
 ### Single-file HTML

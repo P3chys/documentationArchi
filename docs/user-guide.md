@@ -1,7 +1,7 @@
 # documentationArchi – User Guide
 
 documentationArchi is a plugin for [Archi](https://www.archimatetool.com) that turns an ArchiMate model into
-documentation people can read without Archi: **HTML pages**, a **PDF document** and **Confluence pages**. Every view
+documentation people can read without Archi: **HTML pages**, a **PDF document**, **Confluence pages** and **Markdown pages**. Every view
 gets its own page with its picture and a description of each element on it, built from the descriptions,
 properties and relationships you already keep in the model.
 
@@ -38,7 +38,7 @@ Every right-click command is in the **Documentation** submenu of the context men
 
 | Function | Where | What it takes | What it gives |
 |----------|-------|---------------|---------------|
-| [Export Documentation...](#5-export-documentation) | Right-click in the Models tree or in a view | A model, folder, views, elements, relationships or work packages; a target folder; the formats | HTML pages, a PDF and Confluence pages in a folder named after what is exported, optionally uploaded to Confluence |
+| [Export Documentation...](#5-export-documentation) | Right-click in the Models tree or in a view | A model, folder, views, elements, relationships or work packages; a target folder; the formats | HTML pages, a PDF, Confluence pages and Markdown pages in a folder named after what is exported, optionally uploaded to Confluence |
 | [Print Order...](#7-print-order) | Right-click a view (tree or view editor) | A view | The order in which the export describes the view's elements, saved in the model |
 | [Work Packages...](#8-work-packages-jira-tickets) | Right-click anything in a model | A model; selected elements to link | All work packages, what they change and what isn't exported yet; ticks link the selected elements |
 | [Insert Reference...](#10-formatting-descriptions) | Right-click one object | One element, relationship, view, note or the model; the element or view to refer to | A `[[ref:id]]` link at the end of the description, showing the target's current name |
@@ -174,8 +174,8 @@ What you right-click decides the content:
   what is exported: the model (`online-insurance`), the work package, the view (`sales-overview`), the element or
   the folder; several views or elements give the first three names and "and 2 more". The PDF has the same name, so
   exporting one view never replaces the export of another.
-- **HTML pages**, **PDF document**, **Confluence pages** – the formats. **Export** stays disabled until at least one
-  is ticked.
+- **HTML pages**, **PDF document**, **Confluence pages**, **Markdown pages** – the formats. **Export** stays disabled
+  until at least one is ticked. Markdown is not ticked at first; the dialog remembers what you tick.
 - **Upload to Confluence under:** – with **Confluence pages** ticked, uploads them after the export, under the page
   that **Choose...** picks; see [Publishing to Confluence](#13-publishing-to-confluence).
 
@@ -220,13 +220,23 @@ online-insurance/
     ├── attachments/              view pictures and assets
     ├── manifest.json
     └── upload_to_confluence.py   the upload script
+└── markdown/                     only when Markdown pages are ticked
+    ├── index.md                  overview page
+    ├── sales-overview.md         one page per view
+    ├── images/                   view pictures
+    └── assets/                   copies of the assets the pages use
 ```
+
+**Markdown pages** suit a Git repository or a GitHub/GitLab wiki: the same pages as HTML, as GitHub-flavoured
+Markdown, linked to each other and to every element's description. Bold, italic, strikethrough, code, lists, tables
+and SQL blocks stay; colours and text sizes don't, panels become quotes with their title in bold, and a view's picture
+is not clickable. There are no Elements A–Z pages or search: the repository or wiki has its own.
 
 Every export carries its own copies of pictures and files, so you can zip it, mail it or move it without breaking
 links.
 
-An export replaces what it owns: `html/`, `confluence/`, the PDF and `assets/` (the PDF's), each only when that format
-is exported now. Pages of views you renamed or deleted do not stay behind. Files you put elsewhere in the folder are
+An export replaces what it owns: `html/`, `confluence/`, `markdown/`, the PDF and `assets/` (the PDF's), each only
+when that format is exported now. Pages of views you renamed or deleted do not stay behind. Files you put elsewhere in the folder are
 never touched, and files you put inside `html/`, `confluence/` or `assets/` are removed, so keep your own files out of
 those folders.
 
@@ -873,7 +883,7 @@ profile "Sales team" views="Order flow",Overview output=docs/sales
 | Setting | Meaning |
 |---------|---------|
 | `folders=` `views=` `workpackages=` | what to export, comma separated, as on the command line; none: the whole model. Work packages cannot be combined with folders or views |
-| `formats=` | `html`, `pdf`, `confluence` |
+| `formats=` | `html`, `pdf`, `confluence`, `markdown` |
 | `exclude=` | more labels to leave out, on top of the `exclude label` lines |
 | `hide=` | more property keys never to print (`*` at the end matches any ending) |
 | `language=` | `en` or `cs` |
@@ -1071,13 +1081,13 @@ For CI pipelines and scheduled documentation builds, the plugin adds an option t
 
 ```bash
 Archi -application com.archimatetool.commandline.app -consoleLog -nosplash \
-  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence]
+  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence,markdown]
 ```
 
 | Option | Meaning |
 |--------|---------|
 | `--documentation.folder` | export the whole model's documentation to this folder; default: `output=` of the profile, else the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder (the log says which) |
-| `--documentation.formats` | comma separated `html`, `pdf`, `confluence`; default: all three |
+| `--documentation.formats` | comma separated `html`, `pdf`, `confluence`, `markdown`; default: `html,pdf,confluence` |
 | `--documentation.workPackages KEY[,KEY]` | only these work packages: names, or the ticket key a name starts with (`RBWDP-20025`) |
 | `--documentation.views a,b` | only these views: names or ids |
 | `--documentation.folders Views/Sales` | only the views and elements in these folders (paths from the top folder) |
@@ -1097,7 +1107,7 @@ name or by the ticket key its name starts with, a folder by its path from the to
 that lists every name not found.
 
 **Failing a build.** A failing run (unknown name, empty work package, unusable rules, an output folder without what the
-formats promise: `html/index.html`, the PDF, `confluence/manifest.json`) prints its message and exits with code 1,
+formats promise: `html/index.html`, the PDF, `confluence/manifest.json`, `markdown/index.md`) prints its message and exits with code 1,
 without an error dialog, with or without Archi's `--abortOnException`:
 
 ```bash

@@ -1,0 +1,63 @@
+package io.github.p3chys.documentationarchi.render;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+
+class MarkdownTest {
+
+    @Test
+    void tableWithHeaderRowAndCellsOnOneLine() {
+        String md = Markdown.of("<table><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>"
+                + "<tr><td>id</td><td><p>Key | unique</p><p>Never <strong>null</strong></p></td></tr>"
+                + "<tr><td>name</td></tr></tbody></table>");
+
+        assertThat(md).isEqualTo("| Column | Meaning |\n| --- | --- |\n| id | Key \\| unique<br>Never **null** |\n"
+                + "| name |  |\n");
+    }
+
+    @Test
+    void sqlAndCodeKeepTheirText() {
+        String md = Markdown.of("<pre class=\"sql\"><strong>SELECT</strong> *\n<strong>FROM</strong> [orders]</pre>"
+                + "<p>Call <code>a`b</code> first.</p>");
+
+        assertThat(md).isEqualTo("```sql\nSELECT *\nFROM [orders]\n```\n\nCall ``a`b`` first.\n");
+    }
+
+    @Test
+    void nestedListsIndentUnderTheirItem() {
+        String md = Markdown.of("<ul><li>One<ul><li>One a</li></ul></li><li><p>Two</p><p>more</p></li></ul>"
+                + "<ol><li>First</li><li>Second</li></ol>");
+
+        assertThat(md).isEqualTo("- One\n\n  - One a\n- Two\n\n  more\n\n1. First\n2. Second\n");
+    }
+
+    @Test
+    void textThatLooksLikeMarkupStaysText() {
+        String md = Markdown.of("<p># not a heading, 2*3 and a_b, &lt;b&gt;bold&lt;/b&gt; and x &lt; y</p>"
+                + "<p>- not a list</p>");
+
+        assertThat(md).isEqualTo("\\# not a heading, 2\\*3 and a\\_b, \\<b>bold\\</b> and x < y\n\n\\- not a list\n");
+    }
+
+    @Test
+    void emphasisAroundTheWordsNotTheSpaces() {
+        assertThat(Markdown.of("<p>a<strong> bold </strong>b <em>it</em> <span style=\"text-decoration: line-through;\">"
+                + "gone</span></p>")).isEqualTo("a **bold** b *it* ~~gone~~\n");
+    }
+
+    @Test
+    void panelsAreQuotesAndLinksKeepTheirTarget() {
+        String md = Markdown.of("<div class=\"panel info\"><p class=\"panel-title\">Info</p><p>Read "
+                + "<a href=\"other page.md#e-1\">this</a> and <a href=\"#\">nothing</a>.</p></div>");
+
+        assertThat(md).isEqualTo("> **Info**\n>\n> Read [this](<other page.md#e-1>) and nothing.\n");
+    }
+
+    @Test
+    void notWellFormedSaysSo() {
+        assertThatThrownBy(() -> Markdown.of("<p>open")).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not well-formed");
+    }
+}

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.concurrent.CancellationException;
 import java.util.stream.Stream;
 import java.util.HashSet;
@@ -54,13 +55,21 @@ import io.github.p3chys.documentationarchi.text.KeywordRules;
  * html/index.html, html/&lt;view&gt;.html, html/elements_a-z.html, html/elements_by-type.html, html/search.js, html/nav.js, html/images/, html/assets/, html/style.css
  * &lt;name&gt;.pdf, assets/ (the files the PDF links to)
  * confluence/pages/&lt;view&gt;.xml, confluence/attachments/, confluence/manifest.json, confluence/upload_to_confluence.py
+ * markdown/index.md, markdown/&lt;view&gt;.md, markdown/images/, markdown/assets/
  * </pre>
  * Each output carries its own copy of the assets it uses, so the export folder can be moved or sent without losing
  * them; the PDF also holds them inside itself.
  */
 public final class Exporter {
 
-    public enum Format { HTML, PDF, CONFLUENCE }
+    public enum Format {
+        HTML, PDF, CONFLUENCE, MARKDOWN;
+
+        /** What an export writes when nobody chose: everything but Markdown, which came later and is asked for. */
+        public static Set<Format> defaults() {
+            return EnumSet.of(HTML, PDF, CONFLUENCE);
+        }
+    }
 
     /** How much of the purpose the cover shows: enough to say what the model is, not the whole description. */
     private static final int COVER_PARAGRAPHS = 3;
@@ -142,6 +151,9 @@ public final class Exporter {
         if (formats.contains(Format.CONFLUENCE)) {
             targets.add(folder.resolve("confluence"));
         }
+        if (formats.contains(Format.MARKDOWN)) {
+            targets.add(folder.resolve("markdown"));
+        }
         targets.forEach(t -> {
             deleteAll(staged(t)); // leftovers of an export that was killed half way
             deleteAll(replaced(t));
@@ -158,6 +170,10 @@ public final class Exporter {
             if (formats.contains(Format.CONFLUENCE)) {
                 step(progress, "Writing Confluence pages");
                 confluence(staged(folder.resolve("confluence")), progress);
+            }
+            if (formats.contains(Format.MARKDOWN)) {
+                step(progress, "Writing Markdown pages");
+                markdown(staged(folder.resolve("markdown")), progress);
             }
             step(progress, "Replacing the previous export");
             swap(targets);
@@ -274,6 +290,29 @@ public final class Exporter {
                 single ? null : site.sidebar(null, HtmlSite.BY_TYPE), single ? css : null,
                 home + "<h1>" + Xml.escape(byType) + "</h1>" + site.byType()));
         used.removeIf(dialect::inlined); // those are inside their pages
+        copy(used, folder.resolve("assets"));
+    }
+
+    /**
+     * A Markdown file per page, as the HTML pages but without the sidebar and the indexes: for a Git repository, a
+     * wiki, or reading as text. Links between the pages and to the anchors of elements work on GitHub and GitLab.
+     */
+    private void markdown(Path folder, Progress progress) throws IOException {
+        Files.createDirectories(folder);
+        HtmlDialect dialect = new HtmlDialect(doc, false).markdown(true);
+        Set<Assets.Asset> used = new LinkedHashSet<>();
+        for (DocPage page : doc.pages) {
+            check(progress);
+            boolean first = page == doc.pages.get(0);
+            String nav = first ? "" : "<p><a href=\"index.md\">" + Xml.escape(doc.title) + "</a></p>";
+            Files.writeString(folder.resolve(page.slug() + ".md"), Markdown.of(nav + "<h1>" + title(page, dialect) + "</h1>"
+                    + PageBody.render(doc, page, dialect, rules, used)
+                    + (first && version != null ? "<hr/><p><em>" + Xml.escape(version) + "</em></p>" : "")));
+            if (page.image != null) {
+                Files.createDirectories(folder.resolve("images"));
+                page.image.copyTo(folder.resolve("images").resolve(page.slug() + ".png"));
+            }
+        }
         copy(used, folder.resolve("assets"));
     }
 

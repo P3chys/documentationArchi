@@ -14,7 +14,7 @@ import java.util.Locale;
 public final class ExportProfile {
 
     /** The formats a profile may name, as the export knows them. */
-    public static final List<String> FORMATS = List.of("html", "pdf", "confluence");
+    public static final List<String> FORMATS = List.of("html", "pdf", "confluence", "markdown");
 
     public final String name;
     public final List<String> folders;

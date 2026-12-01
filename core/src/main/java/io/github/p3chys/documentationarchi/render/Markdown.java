@@ -1,0 +1,287 @@
+package io.github.p3chys.documentationarchi.render;
+
+import java.io.IOException;
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+
+/**
+ * A page body as GitHub-flavoured Markdown, from the XHTML every output shares (see {@link Dialect}), so the Markdown
+ * says what the other outputs say. What Markdown has no way to say is left out: colours, sizes and the clickable areas
+ * of a view's picture; panels are quotes with their title in bold.
+ */
+final class Markdown {
+
+    private static final Set<String> BLOCKS = Set.of("p", "div", "aside", "ul", "ol", "table", "pre", "hr", "h1", "h2",
+            "h3", "h4", "h5", "h6", "blockquote");
+    private static final Pattern SPACES = Pattern.compile("[ \\t\\r\\n]+");
+    /** What would start a heading, a list, a quote or a numbered item at the start of a paragraph. */
+    private static final Pattern BLOCK_START = Pattern.compile("^(#|[-+>]\\s|\\d+[.)]\\s)");
+
+    private Markdown() {
+    }
+
+    /** @param xhtml one or more blocks of XHTML, as {@link PageBody#render} gives them */
+    static String of(String xhtml) {
+        Element root;
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setExpandEntityReferences(false);
+            root = factory.newDocumentBuilder().parse(new InputSource(new StringReader("<root>" + xhtml + "</root>")))
+                    .getDocumentElement();
+        } catch (ParserConfigurationException | SAXException | IOException e) {
+            throw new IllegalStateException("A page is not well-formed XHTML: " + e.getMessage(), e);
+        }
+        return blocks(root).replaceAll("\n{3,}", "\n\n").strip() + "\n";
+    }
+
+    /** The children of an element as blocks, a blank line between each; loose text and inline elements make paragraphs. */
+    private static String blocks(Node parent) {
+        List<String> out = new ArrayList<>();
+        StringBuilder inline = new StringBuilder();
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element && BLOCKS.contains(name(n))) {
+                paragraph(inline, out);
+                String block = block((Element) n);
+                if (!block.isBlank()) {
+                    out.add(block);
+                }
+            } else {
+                inline.append(inline(n));
+            }
+        }
+        paragraph(inline, out);
+        return String.join("\n\n", out);
+    }
+
+    private static void paragraph(StringBuilder inline, List<String> out) {
+        String text = inline.toString().strip();
+        inline.setLength(0);
+        if (!text.isEmpty()) {
+            out.add(lead(text));
+        }
+    }
+
+    /** A paragraph that would start a heading, a list or a quote, escaped so that it stays a paragraph. */
+    private static String lead(String text) {
+        return BLOCK_START.matcher(text).find() ? "\\" + text : text;
+    }
+
+    private static String block(Element e) {
+        String name = name(e);
+        switch (name) {
+            case "h1":
+            case "h2":
+            case "h3":
+            case "h4":
+            case "h5":
+            case "h6": {
+                String anchor = e.getAttribute("id").isEmpty() ? "" : "<a id=\"" + e.getAttribute("id") + "\"></a>\n";
+                return anchor + "#".repeat(name.charAt(1) - '0') + " " + inlines(e).strip();
+            }
+            case "p":
+                return e.getAttribute("class").contains("panel-title") ? strong(inlines(e).strip()) : lead(inlines(e).strip());
+            case "div":
+            case "aside":
+            case "blockquote": {
+                String c = e.getAttribute("class");
+                String body = blocks(e);
+                return c.contains("panel") || c.contains("note-box") || !name.equals("div") ? quote(body) : body;
+            }
+            case "ul":
+            case "ol":
+                return list(e, name.equals("ol"));
+            case "table":
+                return table(e);
+            case "pre":
+                return fence(e.getTextContent(), e.getAttribute("class").contains("sql") ? "sql" : "");
+            case "hr":
+                return "---";
+            default:
+                return blocks(e);
+        }
+    }
+
+    private static String quote(String body) {
+        return body.isBlank() ? "" : "> " + body.replace("\n", "\n> ").replace("\n> \n", "\n>\n");
+    }
+
+    private static String list(Element list, boolean ordered) {
+        List<String> items = new ArrayList<>();
+        int number = 1;
+        for (Node n = list.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element) || !name(n).equals("li")) {
+                continue;
+            }
+            String marker = ordered ? number++ + ". " : "- ";
+            String indent = " ".repeat(marker.length());
+            String body = blocks(n);
+            items.add(marker + body.replace("\n", "\n" + indent).replaceAll("\n +\n", "\n\n"));
+        }
+        return String.join("\n", items);
+    }
+
+    /** A GFM table: its first row is the header; what a cell holds in lines is one line with line breaks. */
+    private static String table(Element table) {
+        List<List<String>> rows = new ArrayList<>();
+        rows(table, rows);
+        if (rows.isEmpty()) {
+            return "";
+        }
+        int columns = rows.stream().mapToInt(List::size).max().orElse(0);
+        StringBuilder s = new StringBuilder();
+        for (int r = 0; r < rows.size(); r++) {
+            List<String> row = rows.get(r);
+            s.append('|');
+            for (int c = 0; c < columns; c++) {
+                s.append(' ').append(c < row.size() ? row.get(c) : "").append(" |");
+            }
+            s.append('\n');
+            if (r == 0) {
+                s.append("|").append(" --- |".repeat(columns)).append('\n');
+            }
+        }
+        return s.toString().strip();
+    }
+
+    private static void rows(Node parent, List<List<String>> rows) {
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (!(n instanceof Element)) {
+                continue;
+            }
+            if (name(n).equals("tr")) {
+                List<String> cells = new ArrayList<>();
+                for (Node c = n.getFirstChild(); c != null; c = c.getNextSibling()) {
+                    if (c instanceof Element && (name(c).equals("td") || name(c).equals("th"))) {
+                        cells.add(blocks(c).replace("|", "\\|").replaceAll("\\s*\n+\\s*", "<br>"));
+                    }
+                }
+                rows.add(cells);
+            } else if (!name(n).equals("table")) { // thead, tbody; a table in a table stays its own
+                rows(n, rows);
+            }
+        }
+    }
+
+    private static String fence(String code, String language) {
+        String fence = "```";
+        while (code.contains(fence)) {
+            fence += "`";
+        }
+        return fence + language + "\n" + code.replaceAll("\\s+$", "") + "\n" + fence;
+    }
+
+    private static String inlines(Node parent) {
+        StringBuilder s = new StringBuilder();
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            s.append(inline(n));
+        }
+        return s.toString();
+    }
+
+    private static String inline(Node n) {
+        if (n.getNodeType() == Node.TEXT_NODE || n.getNodeType() == Node.CDATA_SECTION_NODE) {
+            return escape(SPACES.matcher(n.getNodeValue()).replaceAll(" "));
+        }
+        if (!(n instanceof Element)) {
+            return "";
+        }
+        Element e = (Element) n;
+        switch (name(e)) {
+            case "strong":
+            case "b":
+                return around(inlines(e), "**");
+            case "em":
+            case "i":
+                return around(inlines(e), "*");
+            case "s":
+            case "del":
+            case "strike":
+                return around(inlines(e), "~~");
+            case "code":
+                return code(e.getTextContent());
+            case "br":
+                return "<br>";
+            case "img":
+                return "![" + escape(e.getAttribute("alt")) + "](" + url(e.getAttribute("src")) + ")";
+            case "map":
+            case "area":
+                return "";
+            case "a": {
+                String href = e.getAttribute("href");
+                String label = inlines(e).strip();
+                return href.isEmpty() || href.equals("#") || label.isEmpty() ? label : "[" + label + "](" + url(href) + ")";
+            }
+            case "span": {
+                String c = e.getAttribute("class");
+                if (c.startsWith("tag")) {
+                    return code(e.getTextContent());
+                }
+                String text = inlines(e);
+                return e.getAttribute("style").contains("line-through") ? around(text, "~~") : text;
+            }
+            default:
+                return BLOCKS.contains(name(e)) ? " " + blocks(e).replace("\n", " ") + " " : inlines(e);
+        }
+    }
+
+    /** Emphasis around the text, outside the spaces at its ends: Markdown ignores "** bold **". */
+    private static String around(String text, String marker) {
+        String inner = text.strip();
+        if (inner.isEmpty()) {
+            return text;
+        }
+        int start = text.indexOf(inner);
+        return text.substring(0, start) + marker + inner + marker + text.substring(start + inner.length());
+    }
+
+    private static String strong(String text) {
+        return text.isEmpty() ? "" : "**" + text + "**";
+    }
+
+    private static String code(String text) {
+        String fence = "`";
+        while (text.contains(fence)) {
+            fence += "`";
+        }
+        String pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+        return fence + pad + text + pad + fence;
+    }
+
+    /** A link target; one with spaces or brackets in angle brackets, as CommonMark allows. */
+    private static String url(String href) {
+        return href.matches(".*[\\s()<>].*") ? "<" + href.replace("<", "%3C").replace(">", "%3E") + ">" : href;
+    }
+
+    /** Text with what Markdown would read as markup escaped; a "<" only where it could start an HTML tag. */
+    private static String escape(String text) {
+        StringBuilder s = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            char next = i + 1 < text.length() ? text.charAt(i + 1) : ' ';
+            if ("\\`*_[]".indexOf(c) >= 0 || c == '<' && (Character.isLetter(next) || "/!?".indexOf(next) >= 0)) {
+                s.append('\\');
+            }
+            s.append(c);
+        }
+        return s.toString();
+    }
+
+    private static String name(Node n) {
+        return n.getNodeName().toLowerCase(Locale.ROOT);
+    }
+}

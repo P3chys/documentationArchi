@@ -37,6 +37,8 @@ final class HtmlDialect implements Dialect {
     private boolean landscape;
     /** Single-file HTML: pictures of views and images of assets are {@code data:} addresses inside the page. */
     private boolean inline;
+    /** The Markdown export's pages: links lead to .md files, a view's picture is a plain image. */
+    private boolean markdown;
 
     HtmlDialect(Doc doc, boolean singleDocument) {
         this(doc, singleDocument, null);
@@ -57,6 +59,12 @@ final class HtmlDialect implements Dialect {
     /** Whether {@link #asset} puts this asset's bytes in the page, so no file of it is copied next to the page. */
     boolean inlined(Assets.Asset asset) {
         return inline && asset.image();
+    }
+
+    /** The pages of the Markdown export, see {@link Markdown}. */
+    HtmlDialect markdown(boolean on) {
+        markdown = on;
+        return this;
     }
 
     HtmlDialect landscape(boolean on) {
@@ -84,7 +92,7 @@ final class HtmlDialect implements Dialect {
         } else if (singleDocument) {
             href = "#" + (to.anchor != null ? to.anchor : pageId(to.page));
         } else {
-            href = (to.page == from ? "" : to.page.slug() + ".html") + (to.anchor != null ? "#" + to.anchor : "");
+            href = (to.page == from ? "" : to.page.slug() + (markdown ? ".md" : ".html")) + (to.anchor != null ? "#" + to.anchor : "");
         }
         return href.isEmpty() ? "#" : href;
     }
@@ -209,6 +217,9 @@ final class HtmlDialect implements Dialect {
                 areas.add(area);
                 targets.add(to);
             }
+        }
+        if (markdown) { // Markdown has no image maps
+            return "<img src=\"" + src + "\"" + alt;
         }
         if (areas.isEmpty() || page.imageWidth <= 0) {
             return image + alt;

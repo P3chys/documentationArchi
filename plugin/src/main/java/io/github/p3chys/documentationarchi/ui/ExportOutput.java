@@ -45,6 +45,9 @@ final class ExportOutput {
                 && !Files.isRegularFile(folder.resolve("confluence").resolve("manifest.json"))) {
             missing.add("confluence/manifest.json");
         }
+        if (formats.contains(Format.MARKDOWN) && !Files.isRegularFile(folder.resolve("markdown").resolve("index.md"))) {
+            missing.add("markdown/index.md");
+        }
         return missing.isEmpty() ? null : "no " + String.join(", ", missing) + " in the output folder.";
     }
 

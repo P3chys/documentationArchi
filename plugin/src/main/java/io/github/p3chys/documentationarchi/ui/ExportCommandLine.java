@@ -119,8 +119,8 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
             WorkPackages.clashes(selection.workPackages, selection.elements::contains).forEach(clash -> logMessage(
                     "Same number on the links to the work package, exported in alphabetical order: " + clash));
             formats = line.hasOption(FORMATS) ? formats(line.getOptionValue(FORMATS))
-                    : profile != null ? Profiles.formats(profile, EnumSet.allOf(Format.class))
-                            : EnumSet.allOf(Format.class);
+                    : profile != null ? Profiles.formats(profile, Format.defaults())
+                            : Format.defaults();
             result = ExportHandler.exportAll(selection, folder, formats, rules, new NullProgressMonitor(),
                     line.hasOption(PUBLISH) || profile != null && profile.publish, profile, line.getOptionValue(ASSETS),
                     line.hasOption(SINGLE_FILE));
@@ -181,7 +181,7 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
 
     private static Set<Format> formats(String list) {
         if (list == null) {
-            return EnumSet.allOf(Format.class);
+            return Format.defaults();
         }
         Set<Format> formats = EnumSet.noneOf(Format.class);
         for (String name : list.split(",")) {
@@ -202,7 +202,7 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
                         + " is then optional, and the options given here override the profile")
                 .build());
         options.addOption(Option.builder().longOpt(FORMATS).hasArg().argName("list")
-                .desc("Comma separated: html, pdf, confluence (default: all)").build());
+                .desc("Comma separated: html, pdf, confluence, markdown (default: html, pdf, confluence)").build());
         options.addOption(Option.builder().longOpt(WORK_PACKAGES).hasArg().argName("list")
                 .desc("Export only these work packages: names or ticket keys, comma separated").build());
         options.addOption(Option.builder().longOpt(VIEWS).hasArg().argName("list")

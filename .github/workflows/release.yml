@@ -43,8 +43,13 @@ jobs:
             echo "Merging this PR releases nothing (no release:* label, gradle.properties still at $previous)." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Merging this PR releases **$version** (latest release $previous)." >> "$GITHUB_STEP_SUMMARY"
-            if ! printf '%s\n' "$BODY" | tr -d '\r' | grep -Eq '^##[[:space:]]+Release notes'; then
+            # the same as the release job takes, to check before merging
+            printf '%s\n' "$BODY" | awk -f .github/scripts/release-notes.awk > section.md
+            if ! grep -q '[^[:space:]]' section.md; then
               echo "::notice::No '## Release notes' section in the PR description, the release gets GitHub's generated notes."
+            else
+              { echo; echo "<details><summary>Release notes it gets ($(wc -l < section.md) lines)</summary>"; echo;
+                cat section.md; echo; echo "</details>"; } >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
 
@@ -119,8 +124,8 @@ jobs:
             echo "Download \`documentationArchi-$VERSION.archiplugin\`, then in Archi **Help > Manage Plug-ins... > Install New...**, choose the file and restart Archi (uninstall $PREVIOUS first). **One file for every Archi version** from 4.9 up, Windows and macOS."
             echo
           } > notes.md
-          printf '%s\n' "$BODY" | tr -d '\r' \
-            | awk '/^##[[:space:]]+Release notes/ { f = 1; next } f && /^##[[:space:]]/ { exit } f' > section.md
+          # up to the next heading; a "## " line in a code block (an example of Markdown) does not end it
+          printf '%s\n' "$BODY" | awk -f .github/scripts/release-notes.awk > section.md
           if grep -q '[^[:space:]]' section.md; then
             cat section.md >> notes.md
             echo "generate=false" >> "$GITHUB_ENV"

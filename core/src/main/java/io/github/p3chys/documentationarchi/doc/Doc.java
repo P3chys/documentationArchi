@@ -210,7 +210,8 @@ public final class Doc {
         String ascii = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         slug = slug.length() > 60 ? slug.substring(0, 60).replaceAll("-$", "") : slug;
-        return slug.isEmpty() ? "page" : slug;
+        // Windows keeps these names for devices, with any extension
+        return slug.isEmpty() ? "page" : slug.matches("con|prn|aux|nul|com\\d|lpt\\d") ? slug + "-page" : slug;
     }
 
     private static String unique(String slug, Set<String> taken) {

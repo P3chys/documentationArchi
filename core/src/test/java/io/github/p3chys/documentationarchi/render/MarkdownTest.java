@@ -62,6 +62,31 @@ class MarkdownTest {
     }
 
     @Test
+    void numberedListStartsAtItsFirstNumber() {
+        assertThat(Markdown.of("<ol start=\"3\"><li>three</li><li>four</li></ol>")).isEqualTo("3. three\n4. four\n");
+    }
+
+    @Test
+    void listsOneAfterAnotherStayApart() {
+        // Markdown joins lists of the same kind with only a blank line between them into one
+        assertThat(Markdown.of("<ol><li>a</li></ol><ol><li>b</li></ol><ul><li>c</li></ul><ul><li>d</li></ul>"
+                + "<p>x</p><ul><li>e</li></ul>"))
+                .isEqualTo("1. a\n\n1) b\n\n- c\n\n* d\n\nx\n\n- e\n");
+    }
+
+    @Test
+    void paragraphThatIsOnlyAListMarkOrARuleStaysAParagraph() {
+        assertThat(Markdown.of("<p>-</p><p>1.</p><p>+</p><p>---</p><p>~~~</p>"))
+                .isEqualTo("\\-\n\n1\\.\n\n\\+\n\n\\---\n\n\\~~~\n");
+    }
+
+    @Test
+    void numberAtTheStartOfAParagraphIsEscapedWhereMarkdownReadsTheEscape() {
+        // a backslash before a digit is no escape: it would show
+        assertThat(Markdown.of("<p>1. one</p><p>12) twelve</p>")).isEqualTo("1\\. one\n\n12\\) twelve\n");
+    }
+
+    @Test
     void notWellFormedSaysSo() {
         assertThatThrownBy(() -> Markdown.of("<p>open")).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not well-formed");

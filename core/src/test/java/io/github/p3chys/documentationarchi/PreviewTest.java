@@ -94,6 +94,14 @@ class PreviewTest {
     }
 
     @Test
+    void titleLinksToItsTicketAsOnTheExportedPage() {
+        view.titleUrl = "https://jira.example.com/browse/WP-1";
+
+        assertThat(Preview.page(doc, view, KeywordRules.defaults(), null, used))
+                .contains("<h1><a href=\"https://jira.example.com/browse/WP-1\">Sales</a></h1>");
+    }
+
+    @Test
     void hafLookAppliesToThePreviewAsToTheExportedPage() {
         KeywordRules haf = KeywordRules.parse("type style haf");
 

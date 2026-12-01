@@ -34,7 +34,7 @@ public final class Preview {
      */
     public static String page(Doc doc, DocPage page, KeywordRules rules, String pictureUrl, Set<Assets.Asset> used) {
         HtmlDialect dialect = HtmlDialect.preview(doc, pictureUrl);
-        return document(page.title, "<h1>" + title(page.title, rules, dialect) + "</h1>"
+        return document(page.title, "<h1>" + Exporter.title(page, dialect, rules) + "</h1>"
                 + PageBody.render(doc, page, dialect, rules, used), rules.hafTypes());
     }
 
@@ -78,11 +78,6 @@ public final class Preview {
     public static String target(String location) {
         int at = location == null ? -1 : location.indexOf(REF);
         return at < 0 || at + REF.length() == location.length() ? null : location.substring(at + REF.length());
-    }
-
-    private static String title(String title, KeywordRules rules, Dialect dialect) {
-        String escaped = Xml.escape(title);
-        return rules.heading(1) == null ? escaped : dialect.styled(escaped, rules.heading(1));
     }
 
     /**

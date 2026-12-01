@@ -274,7 +274,7 @@ public final class Exporter {
             String nav = single ? singleFileNav(aToZ, byType)
                     : page == doc.pages.get(0) ? "" : "<nav><a href=\"index.html\">" + Xml.escape(doc.title) + "</a></nav>";
             Files.writeString(folder.resolve(page.slug() + ".html"), htmlPage(rules.hafTypes() ? page.title + " – " + rules.texts().get("documentation") : page.title,
-                    single ? null : site.sidebar(page, null), css, nav + "<h1>" + title(page, dialect) + "</h1>"
+                    single ? null : site.sidebar(page, null), css, nav + "<h1>" + title(page, dialect, rules) + "</h1>"
                     + PageBody.render(doc, page, dialect, rules, used)
                     + (page == doc.pages.get(0) && version != null
                             ? "<footer class=\"version\">" + Xml.escape(version) + "</footer>" : "")));
@@ -305,7 +305,7 @@ public final class Exporter {
             check(progress);
             boolean first = page == doc.pages.get(0);
             String nav = first ? "" : "<p><a href=\"index.md\">" + Xml.escape(doc.title) + "</a></p>";
-            Files.writeString(folder.resolve(page.slug() + ".md"), Markdown.of(nav + "<h1>" + title(page, dialect) + "</h1>"
+            Files.writeString(folder.resolve(page.slug() + ".md"), Markdown.of(nav + "<h1>" + title(page, dialect, rules) + "</h1>"
                     + PageBody.render(doc, page, dialect, rules, used)
                     + (first && version != null ? "<hr/><p><em>" + Xml.escape(version) + "</em></p>" : "")));
             if (page.image != null) {
@@ -452,7 +452,7 @@ public final class Exporter {
         for (DocPage page : doc.pages) {
             boolean wide = landscape && Pictures.landscape(page);
             body.append(wide ? "<div class=\"landscape\">" : "").append("<h1 id=\"").append(HtmlDialect.pageId(page))
-                    .append("\">").append(title(page, dialect)).append("</h1>")
+                    .append("\">").append(title(page, dialect, rules)).append("</h1>")
                     .append("<div class=\"running-title\">").append(Xml.escape(page.title)).append("</div>")
                     .append(PageBody.render(doc, page, dialect, rules, used)).append(wide ? "</div>" : "");
         }
@@ -548,7 +548,7 @@ public final class Exporter {
     }
 
     /** The page title as the h1 of HTML and PDF; in Confluence it is the page's own title, which has no style. */
-    private String title(DocPage page, Dialect dialect) {
+    static String title(DocPage page, Dialect dialect, KeywordRules rules) {
         String title = Xml.escape(page.title);
         if (page.titleUrl != null && page.titleUrl.matches("(?i)https?://\\S+")) { // a work package's ticket
             title = "<a href=\"" + Xml.escape(page.titleUrl) + "\">" + title + "</a>";

@@ -108,6 +108,7 @@ final class ExportDialog extends Dialog {
         format(c, Format.HTML, "HTML pages", selected);
         format(c, Format.PDF, "PDF document", selected);
         format(c, Format.CONFLUENCE, "Confluence pages (storage format, with an upload script)", selected);
+        format(c, Format.MARKDOWN, "Markdown pages (for a Git repository or a wiki)", selected);
         uploadRow(c);
 
         // never remembered: publishing is a decision each time

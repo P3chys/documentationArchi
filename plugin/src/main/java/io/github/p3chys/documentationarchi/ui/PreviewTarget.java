@@ -50,6 +50,18 @@ final class PreviewTarget {
         return o instanceof IArchimateModelObject ? (EObject) o : null;
     }
 
+    /**
+     * The view a selected object was picked on: a view itself, or the view of a figure, connection, note or group on
+     * it. Null for anything else, such as an element picked in the Models tree. The preview describes the elements
+     * shown on that view on its page, as an export of that view does.
+     */
+    static IDiagramModel context(Object o) {
+        if (o instanceof IDiagramModel) {
+            return (IDiagramModel) o;
+        }
+        return o instanceof IDiagramModelComponent ? ((IDiagramModelComponent) o).getDiagramModel() : null;
+    }
+
     /** The model of the object; null when it was deleted from it. */
     static IArchimateModel model(EObject target) {
         if (target instanceof IArchimateModel) {

@@ -1,7 +1,7 @@
 # documentationArchi
 
 An [Archi](https://www.archimatetool.com) plugin that turns an ArchiMate model into readable documentation: **HTML
-pages**, a **PDF document** and **Confluence pages**. You get one page per view, with its picture and a description of
+pages**, a **PDF document**, **Confluence pages** and, when you ask, **Markdown pages**. You get one page per view, with its picture and a description of
 every element on it, formatted from the descriptions you already write in Archi.
 
 Requires Archi 4.9 or later. One plugin file works with every Archi version, on Windows and macOS.
@@ -12,6 +12,7 @@ function, with screenshots.
 - [Install](#install)
 - [Export documentation](#export-documentation)
 - [What a page contains](#what-a-page-contains)
+- [Structure by microservice](#structure-by-microservice)
 - [Documentation Preview](#documentation-preview)
 - [Print order](#print-order)
 - [Check Documentation](#check-documentation)
@@ -56,7 +57,7 @@ What you right-clicked decides what is exported:
 | a relationship | the elements at both ends |
 | objects in a view | their elements; a note or group means its view |
 
-The dialog asks for a folder and the formats (HTML, PDF, Confluence). The export goes into a subfolder named after
+The dialog asks for a folder and the formats (HTML, PDF, Confluence, Markdown). The export goes into a subfolder named after
 what is exported: the model, the work package, the view, the element or the folder (several: the first three names
 and "and 2 more"), so exporting one view does not replace the export of another, and you're asked before files in it are replaced. When it finishes, **Open Folder** shows the result:
 
@@ -66,7 +67,14 @@ and "and 2 more"), so exporting one view does not replace the export of another,
   html/images/, html/assets/, html/style.css
   <name>.pdf, assets/                  (assets/ holds the files the PDF links to)
   confluence/pages/, confluence/attachments/, confluence/manifest.json, confluence/upload_to_confluence.py
+  markdown/index.md, markdown/<view>.md, markdown/images/, markdown/assets/
 ```
+
+**Markdown pages** are for a Git repository, a GitHub or GitLab wiki, or reading as text: one `.md` file per page
+(GitHub-flavoured Markdown), with the view's picture, the descriptions, tables, SQL blocks and links between the pages
+and to each element's description. Markdown has no colours or text sizes, so the formatting keeps bold, italic,
+strikethrough and code; panels become quotes with their title in bold, tags become `CODE` labels, and a view's picture
+is not clickable. Markdown is not ticked until you tick it once; the dialog remembers your choice.
 
 The export runs in the background, so you can keep working; the Progress view shows the view being drawn and the
 format being written, and **Cancel** there stops it. A re-export replaces the folders it owns (`html/`, `assets/`,
@@ -126,6 +134,42 @@ on, and its relationships to elements outside the view, grouped by type.
 - Junctions are never described or listed. A relationship to a junction is followed through it (and through
   junctions after it) to the elements on the other side, and shown as one relationship to all of them: *→ Triggering:
   Check claim or Reject claim* for an Or junction, *and* for an And junction.
+
+## Structure by microservice
+
+By default an element is described once, on the first view that shows it. A model that is organised by microservice
+can instead be documented by microservice: put `structure microservices` in the rules (or choose **Structure: By
+microservices** in the preferences). It applies to exports of the whole model and of folders.
+
+A folder directly below **Views** is a microservice, and so is a folder of the same name (case and spaces around it
+don't matter) directly below **Application**, **Business** or another folder of elements:
+
+```
+Application/Orders/Order Service, API orders/getOrder, ...      the microservice's elements
+Views/Orders/BE/Orders API, Create order process                its views
+Views/Orders/FE/...
+Views/Application Landscape                                     a view of no microservice
+Views/Landscape/Booking end to end                              also: no folder of elements is called Landscape
+```
+
+- **Each microservice gets a page** named after it, with the description of its folder (the one below Views, else the
+  one below Application) and **all its elements described in full**, by layer and under their type (*Application
+  Interface*, *Application Process*...). Links to an element from anywhere lead there; so do the Elements A–Z and
+  by type pages, and the search. In Confluence this page is the microservice's folder page, with its views below.
+- **Its views describe its elements again**, in full, with a line *Defined in: Orders* to the microservice's page,
+  so each view's page reads on its own.
+- **Views of another microservice show the element in brief**: the first sentence of its description, its
+  relationships on that view (*→ is used by Web Shop – checkout*) and *Defined in: Orders*. A view directly in
+  Views (a landscape) shows all its elements so, and so does a view in a folder of views that no folder of elements
+  matches, such as *Views/Landscape*: a plain folder, which keeps such views together in Confluence.
+- **Elements of no microservice** (directly in Application or another folder of elements) are described on a page
+  **Shared**; work packages keep their own page in an export of the whole model. A folder of elements without views
+  (*Technology/Platform*) still gets a page of its own.
+- **Confluence titles of the folders in a microservice** start with its name, *Orders – BE*, *Web Shop – FE*: titles
+  are unique in a Confluence space, and each microservice has its BE and FE.
+- **Check Documentation** lists the elements on a microservice's views that are in no microservice's folder (views
+  in a plain folder such as *Landscape* aren't a microservice's).
+- **Describe Here** does not apply: the folder decides.
 
 ## Documentation Preview
 
@@ -288,7 +332,8 @@ Right-click anything in a model and choose **Documentation > Check...** to list 
 - `˝˝NAME˝˝` and `˝NAME˝` tokens in an element's description that match no relationship of the element (a relationship
   named exactly like the token),
 - malformed tokens: an odd number of `˝`, or a `¨` typed for one,
-- work packages that change no element.
+- work packages that change no element,
+- with `structure microservices`: elements on a microservice's views that are in no microservice's folder.
 
 Objects the rules leave out of the export are not checked.
 
@@ -411,6 +456,7 @@ defaults off                    in documentation.rules: without the built-in pan
 jira https://jira.example.com/browse/   work packages named like a ticket link to it
 type style haf                  types as «Process»Pay
 workpackage one-page            a work package's export is one page
+structure microservices         pages by microservice, see "Structure by microservice"
 ```
 
 **HaF look:** `type style haf` also switches the pages to HaF's look: thin grey lines between parts and elements,
@@ -435,7 +481,7 @@ properties are never printed. What you select directly is still exported, and th
 the rules left out.
 
 **Language:** the fixed texts of the output are English; the rule line `language cs` prints them in Czech, and
-`text contents = Table of contents` replaces any single one (keys: `contents`, `elements`, `notes`, `related-views`, `other-related-elements`, `changed-elements`, `work-packages`, `property`, `value`, `relationship`, `element`, `description`, `views`, `part-of`, `contains`, `labels`, `group`, `elements-not-in-any-view`, `selected-elements`, `other-pages`, `elements-a-z`, `elements-by-type`, `search`, `nothing-found`, `view`, `page`, `page-of`, `generated`, `missing-asset`, `documentation`, `unsupported-asset`, `missing-reference`, `name`, `token`, `used-in`, `tables-index`, `variables-index`, `constants-index`, `changes-since`, `changes-summary`, `changes-none`, `added`, `changed`, `removed`, `before`, `after`, `new`, `triggers`, `triggered-by`, `used-by`, `uses`, `composed-of`, `part-of-whole`, `provides`, `provided-by`, `publishes`, `published-by`, `generates`, `generated-by`, `implements`, `implemented-by`, `associated-with`, `realizes`, `realized-by`, `influences`, `influenced-by`, `flows-to`, `flows-from`, `access-from`, `access-into`, `read-by`, `written-by`, `read-written-by`, `role-and-higher`, `role-only`, `recursive-reference`, `input-parameters`, `output`, `request`, `response`).
+`text contents = Table of contents` replaces any single one (keys: `contents`, `elements`, `notes`, `related-views`, `other-related-elements`, `changed-elements`, `work-packages`, `property`, `value`, `relationship`, `element`, `description`, `views`, `part-of`, `contains`, `labels`, `group`, `elements-not-in-any-view`, `selected-elements`, `other-pages`, `defined-in`, `shared`, `elements-a-z`, `elements-by-type`, `search`, `nothing-found`, `view`, `page`, `page-of`, `generated`, `missing-asset`, `documentation`, `unsupported-asset`, `missing-reference`, `name`, `token`, `used-in`, `tables-index`, `variables-index`, `constants-index`, `changes-since`, `changes-summary`, `changes-none`, `added`, `changed`, `removed`, `before`, `after`, `new`, `triggers`, `triggered-by`, `used-by`, `uses`, `composed-of`, `part-of-whole`, `provides`, `provided-by`, `publishes`, `published-by`, `generates`, `generated-by`, `implements`, `implemented-by`, `associated-with`, `realizes`, `realized-by`, `influences`, `influenced-by`, `flows-to`, `flows-from`, `access-from`, `access-into`, `read-by`, `written-by`, `read-written-by`, `role-and-higher`, `role-only`, `recursive-reference`, `input-parameters`, `output`, `request`, `response`).
 
 **Page template:** `page description contents picture properties notes related elements` gives the sections of a
 view's page to print, in that order (leave one out and it is not printed), and `entry description properties relations
@@ -552,7 +598,7 @@ profile "Sales team" views="Order flow",Overview output=docs/sales
 | Setting | Meaning |
 |---------|---------|
 | `folders=` `views=` `workpackages=` | what to export, comma separated, as on the command line; none: the whole model. Work packages cannot be combined with folders or views |
-| `formats=` | `html`, `pdf`, `confluence` |
+| `formats=` | `html`, `pdf`, `confluence`, `markdown` |
 | `exclude=` | more labels to leave out, on top of the `exclude label` lines |
 | `hide=` | more property keys never to print (`*` at the end matches any ending) |
 | `language=` | `en` or `cs` |
@@ -611,10 +657,10 @@ For CI and scheduled documentation builds, through Archi's command line:
 
 ```bash
 Archi -application com.archimatetool.commandline.app -consoleLog -nosplash \
-  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence]
+  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence,markdown]
 ```
 
-This exports the whole model; formats default to all three. Missing assets are logged as errors. More options:
+This exports the whole model; formats default to HTML, PDF and Confluence (add `markdown` to get Markdown too). Missing assets are logged as errors. More options:
 
 | `--documentation.workPackages KEY[,KEY]` | only these work packages: names, or the ticket key a name starts with (`RBWDP-20025`) |
 | `--documentation.views a,b` | only these views: names or ids |
@@ -633,7 +679,7 @@ view or element name that matches several) is an error that lists what was not f
 (and no `output=` in the profile) the export goes to the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder;
 the log says which. A failing run prints its message and exits with code 1 without any error dialog, with or without
 Archi's `--abortOnException`; so does a run whose output folder lacks what the formats promise (`html/index.html`, the
-PDF, `confluence/manifest.json`). The model's `documentation.rules` file is used automatically; an invalid one fails
+PDF, `confluence/manifest.json`, `markdown/index.md`). The model's `documentation.rules` file is used automatically; an invalid one fails
 the run.
 
 ### Single-file HTML

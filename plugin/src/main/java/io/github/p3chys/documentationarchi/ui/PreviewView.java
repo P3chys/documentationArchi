@@ -62,6 +62,8 @@ public final class PreviewView extends ViewPart {
 
     private Browser browser;
     private EObject target;
+    /** The view the target was picked on, whose page describes what it shows; null when picked elsewhere. */
+    private IDiagramModel context;
     private IArchimateModel model;
     /** Changed while the view was hidden: shown again when it comes back. */
     private boolean stale;
@@ -147,12 +149,17 @@ public final class PreviewView extends ViewPart {
         super.dispose();
     }
 
-    /** Shows the object now; "Show in Documentation Preview" and links in the preview come here. */
-    void show(EObject object) {
-        if (object == null || object == target) {
+    /**
+     * Shows the object now; "Show in Documentation Preview" and links in the preview come here.
+     *
+     * @param on the view it was picked on, see {@link PreviewTarget#context}; null for none
+     */
+    void show(EObject object, IDiagramModel on) {
+        if (object == null || object == target && on == context) {
             return;
         }
         target = object;
+        context = on;
         model = PreviewTarget.model(object);
         Display.getDefault().timerExec(-1, refresh);
         refresh();
@@ -161,7 +168,8 @@ public final class PreviewView extends ViewPart {
     private void select(ISelection selection) {
         if (selection instanceof IStructuredSelection && !selection.isEmpty()) {
             Object first = ((IStructuredSelection) selection).getFirstElement();
-            show(PreviewTarget.of(first instanceof EditPart ? ((EditPart) first).getModel() : first));
+            Object selected = first instanceof EditPart ? ((EditPart) first).getModel() : first;
+            show(PreviewTarget.of(selected), PreviewTarget.context(selected));
         }
     }
 
@@ -176,6 +184,7 @@ public final class PreviewView extends ViewPart {
         String property = event.getPropertyName();
         if (IEditorModelManager.PROPERTY_MODEL_REMOVED.equals(property) && event.getNewValue() == model) {
             target = null; // closed
+            context = null;
             model = null;
             refresh();
         } else if (IEditorModelManager.PROPERTY_ECORE_EVENT.equals(property) && event.getNewValue() instanceof Notification
@@ -218,8 +227,10 @@ public final class PreviewView extends ViewPart {
         model = of;
         KeywordRules rules = ProjectRules.resolve(of, null, Prefs::rules);
         IDiagramModel view = PreviewTarget.view(target);
-        // what an export of the whole model gives; of the pictures only the one shown is needed
-        ModelReader.Selection selection = ModelReader.Selection.of(List.of(of));
+        // what an export of the whole model gives, with what the view it was picked on shows described on its page,
+        // as an export of that view has it; of the pictures only the one shown is needed
+        ModelReader.Selection selection = ModelReader.Selection.of(List.of(of))
+                .describingOn(context != null && context.getArchimateModel() == of ? context : null);
         Doc doc = ModelReader.read(selection, (v, p) -> {
             if (v == view) {
                 pictures.fill(v, p);
@@ -284,7 +295,9 @@ public final class PreviewView extends ViewPart {
                 event.doit = false;
                 Object found = model == null ? null : ArchimateModelUtils.getObjectByID(model, Preview.target(event.location));
                 if (found instanceof EObject) {
-                    show((EObject) found);
+                    // a view is its own context; an element stays on the view the preview was on
+                    IDiagramModel on = PreviewTarget.context(found);
+                    show((EObject) found, on != null ? on : context);
                 }
                 return;
             case OPEN:

@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.concurrent.CancellationException;
 import java.util.stream.Stream;
 import java.util.HashSet;
@@ -54,13 +55,21 @@ import io.github.p3chys.documentationarchi.text.KeywordRules;
  * html/index.html, html/&lt;view&gt;.html, html/elements_a-z.html, html/elements_by-type.html, html/search.js, html/nav.js, html/images/, html/assets/, html/style.css
  * &lt;name&gt;.pdf, assets/ (the files the PDF links to)
  * confluence/pages/&lt;view&gt;.xml, confluence/attachments/, confluence/manifest.json, confluence/upload_to_confluence.py
+ * markdown/index.md, markdown/&lt;view&gt;.md, markdown/images/, markdown/assets/
  * </pre>
  * Each output carries its own copy of the assets it uses, so the export folder can be moved or sent without losing
  * them; the PDF also holds them inside itself.
  */
 public final class Exporter {
 
-    public enum Format { HTML, PDF, CONFLUENCE }
+    public enum Format {
+        HTML, PDF, CONFLUENCE, MARKDOWN;
+
+        /** What an export writes when nobody chose: everything but Markdown, which came later and is asked for. */
+        public static Set<Format> defaults() {
+            return EnumSet.of(HTML, PDF, CONFLUENCE);
+        }
+    }
 
     /** How much of the purpose the cover shows: enough to say what the model is, not the whole description. */
     private static final int COVER_PARAGRAPHS = 3;
@@ -142,6 +151,9 @@ public final class Exporter {
         if (formats.contains(Format.CONFLUENCE)) {
             targets.add(folder.resolve("confluence"));
         }
+        if (formats.contains(Format.MARKDOWN)) {
+            targets.add(folder.resolve("markdown"));
+        }
         targets.forEach(t -> {
             deleteAll(staged(t)); // leftovers of an export that was killed half way
             deleteAll(replaced(t));
@@ -158,6 +170,10 @@ public final class Exporter {
             if (formats.contains(Format.CONFLUENCE)) {
                 step(progress, "Writing Confluence pages");
                 confluence(staged(folder.resolve("confluence")), progress);
+            }
+            if (formats.contains(Format.MARKDOWN)) {
+                step(progress, "Writing Markdown pages");
+                markdown(staged(folder.resolve("markdown")), progress);
             }
             step(progress, "Replacing the previous export");
             swap(targets);
@@ -274,6 +290,29 @@ public final class Exporter {
                 single ? null : site.sidebar(null, HtmlSite.BY_TYPE), single ? css : null,
                 home + "<h1>" + Xml.escape(byType) + "</h1>" + site.byType()));
         used.removeIf(dialect::inlined); // those are inside their pages
+        copy(used, folder.resolve("assets"));
+    }
+
+    /**
+     * A Markdown file per page, as the HTML pages but without the sidebar and the indexes: for a Git repository, a
+     * wiki, or reading as text. Links between the pages and to the anchors of elements work on GitHub and GitLab.
+     */
+    private void markdown(Path folder, Progress progress) throws IOException {
+        Files.createDirectories(folder);
+        HtmlDialect dialect = new HtmlDialect(doc, false).markdown(true);
+        Set<Assets.Asset> used = new LinkedHashSet<>();
+        for (DocPage page : doc.pages) {
+            check(progress);
+            boolean first = page == doc.pages.get(0);
+            String nav = first ? "" : "<p><a href=\"index.md\">" + Xml.escape(doc.title) + "</a></p>";
+            Files.writeString(folder.resolve(page.slug() + ".md"), Markdown.of(nav + "<h1>" + title(page, dialect) + "</h1>"
+                    + PageBody.render(doc, page, dialect, rules, used)
+                    + (first && version != null ? "<hr/><p><em>" + Xml.escape(version) + "</em></p>" : "")));
+            if (page.image != null) {
+                Files.createDirectories(folder.resolve("images"));
+                page.image.copyTo(folder.resolve("images").resolve(page.slug() + ".png"));
+            }
+        }
         copy(used, folder.resolve("assets"));
     }
 
@@ -522,13 +561,23 @@ public final class Exporter {
         Path attachments = Files.createDirectories(folder.resolve("attachments"));
         Set<String> taken = new HashSet<>();
         Map<DocPage, String> titles = new LinkedHashMap<>();
-        doc.pages.forEach(p -> titles.put(p, confluenceTitle(p.title, taken)));
         Map<DocFolder, String> folders = new LinkedHashMap<>();
-        doc.folders.forEach(f -> folders.put(f, confluenceTitle(f.name, taken)));
+        // a folder with a page of its own (a microservice) is that page: its title first, the page has no other
+        Set<DocPage> folderPages = new HashSet<>();
+        doc.folders.stream().filter(f -> f.page != null).forEach(f -> {
+            folders.put(f, confluenceTitle(folderTitle(f), taken));
+            titles.put(f.page, folders.get(f));
+            folderPages.add(f.page);
+        });
+        doc.pages.stream().filter(p -> !folderPages.contains(p)).forEach(p -> titles.put(p, confluenceTitle(p.title, taken)));
+        doc.folders.stream().filter(f -> f.page == null).forEach(f -> folders.put(f, confluenceTitle(folderTitle(f), taken)));
         StorageDialect dialect = new StorageDialect(titles);
         List<String> entries = new ArrayList<>();
         for (DocPage page : doc.pages) {
             check(progress);
+            if (folderPages.contains(page)) {
+                continue; // written as its folder's page
+            }
             Set<Assets.Asset> used = new LinkedHashSet<>();
             Files.writeString(pages.resolve(page.slug() + ".xml"), PageBody.render(doc, page, dialect, rules, used));
             List<String> files = new ArrayList<>();
@@ -543,6 +592,7 @@ public final class Exporter {
         // after the first page, each folder before what is in it, so that the upload makes the parents first
         List<String> folderEntries = new ArrayList<>();
         for (DocFolder f : doc.folders) {
+            check(progress);
             Set<Assets.Asset> used = new LinkedHashSet<>();
             Files.writeString(pages.resolve(f.slug() + ".xml"), folderPage(f, dialect, titles, folders, used));
             String parent = f.parent == null ? titles.get(doc.pages.get(0)) : folders.get(f.parent);
@@ -563,19 +613,44 @@ public final class Exporter {
                 + ", \"file\": " + json("pages/" + slug + ".xml") + ", \"attachments\": [" + String.join(", ", files) + "]}";
     }
 
-    /** The page of a folder: its description, then links to what is in it, pages and folders. */
+    /**
+     * The page of a folder: its description, or its own page ({@link DocFolder#page}), then links to what is in it,
+     * pages and folders.
+     */
     private String folderPage(DocFolder folder, StorageDialect dialect, Map<DocPage, String> titles,
             Map<DocFolder, String> folders, Set<Assets.Asset> used) {
-        DocPage page = new DocPage(folder.id, folder.name);
-        page.documentation = folder.documentation;
+        DocPage page = folder.page;
+        if (page == null) {
+            page = new DocPage(folder.id, folder.name);
+            page.documentation = folder.documentation;
+        }
         StringBuilder list = new StringBuilder();
         for (Doc.Node node : node(doc.outline, folder).children) {
+            if (node.page != null && node.page == folder.page) {
+                continue;
+            }
             String title = node.page != null ? titles.get(node.page) : folders.get(node.folder);
             String label = Xml.escape(node.page != null ? node.page.title : node.folder.name);
             list.append("<li>").append(StorageDialect.pageLink(title, label)).append("</li>");
         }
         String description = PageBody.render(doc, page, dialect, rules, used);
-        return description + (description.isEmpty() ? "" : "<hr/>") + "<ul>" + list + "</ul>";
+        return description + (description.isEmpty() || list.length() == 0 ? "" : "<hr/>")
+                + (list.length() == 0 ? "" : "<ul>" + list + "</ul>");
+    }
+
+    /**
+     * A folder's name, with the name of the folder it is in first ("Orders – BE") when several folders of the export
+     * have the name, and always in a microservice (a folder with a page of its own), so its title stays when another
+     * microservice gets a folder of that name.
+     */
+    private String folderTitle(DocFolder folder) {
+        String name = folder.name.strip();
+        boolean shared = doc.folders.stream().filter(f -> f.name.strip().equalsIgnoreCase(name)).count() > 1;
+        boolean inService = false;
+        for (DocFolder f = folder.parent; f != null; f = f.parent) {
+            inService |= f.page != null;
+        }
+        return (shared || inService) && folder.parent != null ? folder.parent.name.strip() + " – " + name : folder.name;
     }
 
     /** The node of a folder in the outline, null if it is not there. */

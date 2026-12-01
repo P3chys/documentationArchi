@@ -1,7 +1,7 @@
 # documentationArchi – User Guide
 
 documentationArchi is a plugin for [Archi](https://www.archimatetool.com) that turns an ArchiMate model into
-documentation people can read without Archi: **HTML pages**, a **PDF document** and **Confluence pages**. Every view
+documentation people can read without Archi: **HTML pages**, a **PDF document**, **Confluence pages** and **Markdown pages**. Every view
 gets its own page with its picture and a description of each element on it, built from the descriptions,
 properties and relationships you already keep in the model.
 
@@ -38,7 +38,7 @@ Every right-click command is in the **Documentation** submenu of the context men
 
 | Function | Where | What it takes | What it gives |
 |----------|-------|---------------|---------------|
-| [Export Documentation...](#5-export-documentation) | Right-click in the Models tree or in a view | A model, folder, views, elements, relationships or work packages; a target folder; the formats | HTML pages, a PDF and Confluence pages in a folder named after what is exported, optionally uploaded to Confluence |
+| [Export Documentation...](#5-export-documentation) | Right-click in the Models tree or in a view | A model, folder, views, elements, relationships or work packages; a target folder; the formats | HTML pages, a PDF, Confluence pages and Markdown pages in a folder named after what is exported, optionally uploaded to Confluence |
 | [Print Order...](#7-print-order) | Right-click a view (tree or view editor) | A view | The order in which the export describes the view's elements, saved in the model |
 | [Work Packages...](#8-work-packages-jira-tickets) | Right-click anything in a model | A model; selected elements to link | All work packages, what they change and what isn't exported yet; ticks link the selected elements |
 | [Insert Reference...](#10-formatting-descriptions) | Right-click one object | One element, relationship, view, note or the model; the element or view to refer to | A `[[ref:id]]` link at the end of the description, showing the target's current name |
@@ -174,8 +174,8 @@ What you right-click decides the content:
   what is exported: the model (`online-insurance`), the work package, the view (`sales-overview`), the element or
   the folder; several views or elements give the first three names and "and 2 more". The PDF has the same name, so
   exporting one view never replaces the export of another.
-- **HTML pages**, **PDF document**, **Confluence pages** – the formats. **Export** stays disabled until at least one
-  is ticked.
+- **HTML pages**, **PDF document**, **Confluence pages**, **Markdown pages** – the formats. **Export** stays disabled
+  until at least one is ticked. Markdown is not ticked at first; the dialog remembers what you tick.
 - **Upload to Confluence under:** – with **Confluence pages** ticked, uploads them after the export, under the page
   that **Choose...** picks; see [Publishing to Confluence](#13-publishing-to-confluence).
 
@@ -220,13 +220,23 @@ online-insurance/
     ├── attachments/              view pictures and assets
     ├── manifest.json
     └── upload_to_confluence.py   the upload script
+└── markdown/                     only when Markdown pages are ticked
+    ├── index.md                  overview page
+    ├── sales-overview.md         one page per view
+    ├── images/                   view pictures
+    └── assets/                   copies of the assets the pages use
 ```
+
+**Markdown pages** suit a Git repository or a GitHub/GitLab wiki: the same pages as HTML, as GitHub-flavoured
+Markdown, linked to each other and to every element's description. Bold, italic, strikethrough, code, lists, tables
+and SQL blocks stay; colours and text sizes don't, panels become quotes with their title in bold, and a view's picture
+is not clickable. There are no Elements A–Z pages or search: the repository or wiki has its own.
 
 Every export carries its own copies of pictures and files, so you can zip it, mail it or move it without breaking
 links.
 
-An export replaces what it owns: `html/`, `confluence/`, the PDF and `assets/` (the PDF's), each only when that format
-is exported now. Pages of views you renamed or deleted do not stay behind. Files you put elsewhere in the folder are
+An export replaces what it owns: `html/`, `confluence/`, `markdown/`, the PDF and `assets/` (the PDF's), each only
+when that format is exported now. Pages of views you renamed or deleted do not stay behind. Files you put elsewhere in the folder are
 never touched, and files you put inside `html/`, `confluence/` or `assets/` are removed, so keep your own files out of
 those folders.
 
@@ -318,13 +328,59 @@ relationships to elements outside the view, grouped by type.
   print order applies inside each, and elements in no group come first.
 - **Nesting:** an element drawn inside another element on a view, with no relationship between the two, gets
   *Part of: ...* in its description, and the outer one *Contains: ...*. When a relationship connects them, the
-  relationship already says how they belong together, so nothing is added.
+  relationship already says how they belong together, so nothing is added. Only the views that have a page in the
+  export count: a view the rules leave out, or one an export of other views does not include, adds nothing (an
+  export of elements alone, or a one-page work package, has no view pages, so no *Part of* either).
 - The type in front of a name is the ArchiMate type, with the **specialization** after it when the element or
   relationship has one (set in Archi's *Specializations Manager*): *<<Business Actor: Broker>>*,
   *<<Serving Relationship: API call>>*.
 - **Junctions** are never described or listed. A relationship that ends in a junction is followed through it – and
   through further junctions after it – to the elements on the other side, and shown as one relationship to all of
   them, joined by *and* (And junction) or *or* (Or junction): for example *→ Check claim or Reject claim*.
+
+### Structure by microservice
+
+When the model is organised by microservice, the export can follow that instead of describing each element on the
+first view that shows it. Choose **Structure: By microservices** in the [general settings](#general-settings) (rule
+line `structure microservices`). It applies when you export the whole model or folders.
+
+A folder directly below **Views** is a microservice, and a folder of the same name directly below **Application**
+(or **Business**, **Technology**...) holds its elements. Case and spaces around the name don't matter. Below the
+microservice's view folder there can be any folders, such as **BE** and **FE**, with any number of views.
+
+```
+Application
+  Orders                     Order Service, API orders/getOrder, API orders/createOrder, Create order...
+  Web Shop                   Web Shop
+  Identity Provider          (directly in Application: of no microservice)
+Views
+  Application Landscape      (directly in Views: of no microservice)
+  Landscape                  (no folder of elements has this name: a plain folder of views)
+    Booking end to end
+  Orders
+    BE                       Orders API, Create order process
+  Web Shop
+    FE                       Checkout, Order History
+```
+
+- **The microservice's page** (*Orders*) comes first in its folder: the description of its folder in Views (else of
+  the one in Application), then every element of the microservice described in full, by layer and under its type.
+  This is where every link to the element leads, and where the Elements A–Z and by type pages and the search find
+  it. In Confluence it is the folder's page, with *Orders – BE* and *Orders – FE* below it.
+- **A view of the microservice** (*Orders API*) describes its elements again, in full, each with
+  *Defined in: Orders* linking to the microservice's page. A reader of the view's page needs nothing else.
+- **A view of another microservice** (*Checkout* showing *API orders/createOrder*) shows the element in brief: the
+  first sentence of its description, its relationships drawn on that view, and *Defined in: Orders*. Views
+  directly in Views, such as a landscape, show all their elements so, and so do views in a folder that no folder of
+  elements matches (*Landscape* above). Such a folder keeps the views across microservices together in Confluence.
+- **Elements of no microservice** are described on a page **Shared**; in an export of the whole model the work
+  packages keep their own page. A folder of elements without views (*Technology/Platform*) still gets a page of its
+  own, named after the folder.
+- **Folders in a microservice** are titled with its name in Confluence (*Orders – BE*): Confluence titles must be
+  unique in a space, and every microservice has a BE.
+- **Check Documentation** lists elements on a microservice's views that sit in no microservice's folder, so you can
+  move them into one. Views in a plain folder such as *Landscape* aren't a microservice's, so it doesn't look there.
+- **Describe Here** is ignored with this structure: the folder an element is in decides.
 
 ### The PDF
 
@@ -378,8 +434,11 @@ object as the HTML export shows it – the same reading of the model, the same f
 - A missing asset shows in red, as in the export. An invalid `documentation.rules` file shows its error instead.
 - The preview only reads: it never changes the model, and it does not count as an export for the
   [change marks](#9-change-marks-in-the-models-tree).
-- Each element is described where a whole-model export describes it, so an element on several views is described on
-  the first page that shows it (or its **Describe Here** view).
+- Picked in a view, an element (or relationship) is described on that view's page, as an export of that view
+  describes it: the same relationships in its table and the same under *Other related elements*. A view's own page
+  describes everything it shows. Picked in the Models tree, an element is described where a whole-model export
+  describes it: on the first page that shows it, or its **Describe Here** view. Links in the preview keep the view
+  you were on.
 
 ---
 
@@ -588,7 +647,9 @@ choose **Documentation > Check...**: it lists what it finds, grouped by kind wit
 - `˝˝NAME˝˝` and `˝NAME˝` tokens in an element's description that match no relationship of the element (a relationship
   named exactly like the token),
 - malformed tokens: an odd number of `˝`, or a `¨` typed for one,
-- work packages that change no element.
+- work packages that change no element,
+- with [structure by microservice](#structure-by-microservice): elements on a microservice's views that are in no
+  microservice's folder.
 
 Objects the rules leave out of the export are not checked.
 
@@ -689,6 +750,7 @@ gets the same (see [Project rules](#project-rules)). **Edit All as Text...** sho
 | **Language** | The language of the fixed texts of the output (English or Czech) | `language cs` |
 | **Element types** | `<<Business Process>> Pay` as Archi names them, or `«Process»Pay` as HaF writes them | `type style haf` |
 | **Work package export** | A page per view and element, or one page: the ticket, then each element it changes | `workpackage one-page` |
+| **Structure** | By views (an element is described on the first view that shows it) or [by microservices](#structure-by-microservice) | `structure microservices` |
 | **Assets folder** | Where `[[asset:name]]` files are read from; empty: `Assets` next to the model | `assets <folder>` |
 | **PDF** | Cover page, table of contents and landscape pages for wide views | `pdf cover off` ... |
 | **HTML** | One self-contained file per page | `html single-file` |
@@ -804,7 +866,7 @@ export finishes, its message says how many objects the rules left out. The rule 
 The fixed texts of the output ("Contents", "Notes", "Property", "Related views"...) are English. The rule line
 `language cs` prints them in Czech instead (`language en` is the default). To change a single one, add
 `text <key> = <replacement>`, for example `text contents = Table of contents`; this works in either language. The keys
-are `contents`, `elements`, `notes`, `related-views`, `other-related-elements`, `changed-elements`, `work-packages`, `property`, `value`, `relationship`, `element`, `description`, `views`, `part-of`, `contains`, `labels`, `group`, `elements-not-in-any-view`, `selected-elements`, `other-pages`, `elements-a-z`, `elements-by-type`, `search`, `nothing-found`, `view`, `page`, `page-of`, `generated`, `missing-asset`, `unsupported-asset`, `missing-reference`, the verbs of relationships (`triggers`, `triggered-by`, `used-by`, `uses`, `composed-of`, `part-of-whole`, `provides`, `provided-by`, `publishes`, `published-by`, `generates`, `generated-by`, `implements`, `implemented-by`, `associated-with`, `realizes`, `realized-by`, `influences`, `influenced-by`, `flows-to`, `flows-from`, `access-from`, `access-into`, `read-by`, `written-by`, `read-written-by`), `role-and-higher`, `role-only` (with `{role}`), `recursive-reference` (with `{name}`), `input-parameters`, `output`, `request`, `response`. `generated` keeps the placeholders `{time}` and `{model}`, `page-of` (the PDF footer) `{page}` and `{pages}`, `name`, `token`, `used-in`, `tables-index`, `variables-index`, `constants-index`. The names of element and relationship types stay as
+are `contents`, `elements`, `notes`, `related-views`, `other-related-elements`, `changed-elements`, `work-packages`, `property`, `value`, `relationship`, `element`, `description`, `views`, `part-of`, `contains`, `labels`, `group`, `elements-not-in-any-view`, `selected-elements`, `other-pages`, `defined-in`, `shared`, `elements-a-z`, `elements-by-type`, `search`, `nothing-found`, `view`, `page`, `page-of`, `generated`, `missing-asset`, `unsupported-asset`, `missing-reference`, the verbs of relationships (`triggers`, `triggered-by`, `used-by`, `uses`, `composed-of`, `part-of-whole`, `provides`, `provided-by`, `publishes`, `published-by`, `generates`, `generated-by`, `implements`, `implemented-by`, `associated-with`, `realizes`, `realized-by`, `influences`, `influenced-by`, `flows-to`, `flows-from`, `access-from`, `access-into`, `read-by`, `written-by`, `read-written-by`), `role-and-higher`, `role-only` (with `{role}`), `recursive-reference` (with `{name}`), `input-parameters`, `output`, `request`, `response`. `generated` keeps the placeholders `{time}` and `{model}`, `page-of` (the PDF footer) `{page}` and `{pages}`, `name`, `token`, `used-in`, `tables-index`, `variables-index`, `constants-index`. The names of element and relationship types stay as
 Archi calls them, and so does the text you wrote. As every rule line, these work in the preferences, in
 `documentation.rules` and on the command line. A wrong language or key is reported with its line.
 
@@ -821,7 +883,7 @@ profile "Sales team" views="Order flow",Overview output=docs/sales
 | Setting | Meaning |
 |---------|---------|
 | `folders=` `views=` `workpackages=` | what to export, comma separated, as on the command line; none: the whole model. Work packages cannot be combined with folders or views |
-| `formats=` | `html`, `pdf`, `confluence` |
+| `formats=` | `html`, `pdf`, `confluence`, `markdown` |
 | `exclude=` | more labels to leave out, on top of the `exclude label` lines |
 | `hide=` | more property keys never to print (`*` at the end matches any ending) |
 | `language=` | `en` or `cs` |
@@ -1019,13 +1081,13 @@ For CI pipelines and scheduled documentation builds, the plugin adds an option t
 
 ```bash
 Archi -application com.archimatetool.commandline.app -consoleLog -nosplash \
-  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence]
+  --loadModel model.archimate --documentation.folder out [--documentation.formats html,pdf,confluence,markdown]
 ```
 
 | Option | Meaning |
 |--------|---------|
 | `--documentation.folder` | export the whole model's documentation to this folder; default: `output=` of the profile, else the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder (the log says which) |
-| `--documentation.formats` | comma separated `html`, `pdf`, `confluence`; default: all three |
+| `--documentation.formats` | comma separated `html`, `pdf`, `confluence`, `markdown`; default: `html,pdf,confluence` |
 | `--documentation.workPackages KEY[,KEY]` | only these work packages: names, or the ticket key a name starts with (`RBWDP-20025`) |
 | `--documentation.views a,b` | only these views: names or ids |
 | `--documentation.folders Views/Sales` | only the views and elements in these folders (paths from the top folder) |
@@ -1045,7 +1107,7 @@ name or by the ticket key its name starts with, a folder by its path from the to
 that lists every name not found.
 
 **Failing a build.** A failing run (unknown name, empty work package, unusable rules, an output folder without what the
-formats promise: `html/index.html`, the PDF, `confluence/manifest.json`) prints its message and exits with code 1,
+formats promise: `html/index.html`, the PDF, `confluence/manifest.json`, `markdown/index.md`) prints its message and exits with code 1,
 without an error dialog, with or without Archi's `--abortOnException`:
 
 ```bash

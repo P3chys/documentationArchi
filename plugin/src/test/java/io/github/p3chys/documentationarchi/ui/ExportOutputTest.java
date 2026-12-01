@@ -29,7 +29,7 @@ class ExportOutputTest {
     @Test
     void anEmptyOutputFolderIsMissingWhatTheFormatsPromise() throws Exception {
         assertThat(ExportOutput.missing(folder, EnumSet.allOf(Format.class)))
-                .contains("html/index.html", "the PDF", "confluence/manifest.json");
+                .contains("html/index.html", "the PDF", "confluence/manifest.json", "markdown/index.md");
         assertThat(ExportOutput.missing(folder.resolve("none"), EnumSet.of(Format.PDF))).contains("the PDF");
     }
 
@@ -40,6 +40,8 @@ class ExportOutputTest {
         Files.writeString(folder.resolve("Model.pdf"), "%PDF");
         Files.createDirectories(folder.resolve("confluence"));
         Files.writeString(folder.resolve("confluence/manifest.json"), "{}");
+        Files.createDirectories(folder.resolve("markdown"));
+        Files.writeString(folder.resolve("markdown/index.md"), "# Model");
 
         assertThat(ExportOutput.missing(folder, EnumSet.allOf(Format.class))).isNull();
         assertThat(ExportOutput.missing(folder, EnumSet.of(Format.HTML))).isNull();

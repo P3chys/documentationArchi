@@ -173,9 +173,13 @@ What you right-click decides the content:
 - **Folder** – where the export goes; **Browse...** picks it. The export itself goes into a subfolder named after
   what is exported: the model (`online-insurance`), the work package, the view (`sales-overview`), the element or
   the folder; several views or elements give the first three names and "and 2 more". The PDF has the same name, so
-  exporting one view never replaces the export of another.
+  exporting one view never replaces the export of another. The folder must be a full path, such as
+  `C:\Users\me\Documents`; otherwise **Export** says so and the dialog stays open.
 - **HTML pages**, **PDF document**, **Confluence pages**, **Markdown pages** – the formats. **Export** stays disabled
-  until at least one is ticked. Markdown is not ticked at first; the dialog remembers what you tick.
+  until at least one is ticked and a folder is given. Markdown is not ticked at first; the dialog remembers what you
+  tick.
+- **Publish** – see [Publishing](#publishing-what-the-readers-have). It needs the model saved to a file; until then
+  the box is disabled and says so.
 - **Upload to Confluence under:** – with **Confluence pages** ticked, uploads them after the export, under the page
   that **Choose...** picks; see [Publishing to Confluence](#13-publishing-to-confluence).
 

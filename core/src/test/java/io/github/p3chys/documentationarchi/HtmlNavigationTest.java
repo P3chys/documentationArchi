@@ -123,6 +123,16 @@ class HtmlNavigationTest {
     }
 
     @Test
+    void searchDataCutsALongDescriptionBetweenCharactersNotInsideOne() throws Exception {
+        doc.pages.get(1).documentation = "y".repeat(1999) + "\ud83d\ude00 and more";
+
+        export();
+
+        assertThat(Files.readString(folder.resolve("html/search.js"), StandardCharsets.UTF_8))
+                .contains("d:\"" + "y".repeat(1999) + "\"}");
+    }
+
+    @Test
     void textsFollowTheLanguage() throws Exception {
         new Exporter(doc, KeywordRules.parse("language cs")).export(folder, EnumSet.of(Format.HTML));
 

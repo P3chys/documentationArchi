@@ -87,6 +87,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
     private Button showWorkPackages;
     private Label projectLine;
     private Text jira;
+    private Text ticketExample;
     private Combo language;
     private Combo typeStyle;
     private Combo workPackage;
@@ -155,6 +156,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout.setEnabled(marks.getSelection());
         showViews.setSelection(Prefs.showViews());
         showWorkPackages.setSelection(Prefs.showWorkPackages());
+        ticketExample.setText(Prefs.ticketExample().equals(Prefs.DEFAULT_TICKET_EXAMPLE) ? "" : Prefs.ticketExample());
         try {
             load(KeywordRules.parse(Prefs.keywords()));
         } catch (IllegalArgumentException e) {
@@ -173,8 +175,12 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
 
         Group links = group(c, "Links");
         jira = field(links, "&Jira address:", "https://jira.example.com/browse/",
-                "Work packages named after a ticket (RBWDP-20025) link to this address with the ticket key after it. "
-                + "Empty: they do not link.");
+                "Work packages named after a ticket (" + Prefs.ticketExample() + ") link to this address with the "
+                + "ticket key after it. Empty: they do not link.");
+        ticketExample = plainField(links, "E&xample ticket:", Prefs.DEFAULT_TICKET_EXAMPLE, SWT.NONE);
+        ticketExample.setToolTipText("A ticket key of your Jira, shown as the example of a work package's name in the "
+                + "dialogs. Empty: " + Prefs.DEFAULT_TICKET_EXAMPLE);
+        ticketExample.addListener(SWT.Modify, e -> updateValid());
         new Label(links, SWT.NONE);
         hint(links, "A work package named after a ticket links to this address followed by the ticket key. An "
                 + "element with a property confluenceUrl links to that Confluence page.");
@@ -400,7 +406,10 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
     /** Shows what is wrong in the General or the Confluence tab, the first found; OK waits until it is corrected. */
     private void updateValid() {
         String url = confluenceUrl.getText().strip();
+        String ticket = ticketExample.getText().strip();
         String problem = generalProblem != null ? generalProblem
+                : !ticket.isEmpty() && !WorkPackages.validName(ticket)
+                        ? "Example ticket: a ticket key such as " + Prefs.DEFAULT_TICKET_EXAMPLE
                 : !url.isEmpty() && !url.matches("(?i)https?://[^/\\s]+\\S*")
                         ? "Confluence address: it must start with http:// or https://, e.g. https://confluence.example.com"
                         : null;
@@ -737,6 +746,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout.setEnabled(true);
         showViews.setSelection(true);
         showWorkPackages.setSelection(true);
+        ticketExample.setText("");
         super.performDefaults();
     }
 
@@ -756,6 +766,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         }
         Prefs.showViews(showViews.getSelection());
         Prefs.showWorkPackages(showWorkPackages.getSelection());
+        Prefs.ticketExample(ticketExample.getText());
         if (marks.getSelection() != Prefs.marks() || ignoreLayout.getSelection() != Prefs.ignoreLayout()) {
             Prefs.marks(marks.getSelection());
             Prefs.ignoreLayout(ignoreLayout.getSelection());

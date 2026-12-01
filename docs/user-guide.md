@@ -758,6 +758,7 @@ gets the same (see [Project rules](#project-rules)). **Edit All as Text...** sho
 | Setting | What it does | Rule line |
 |---------|--------------|-----------|
 | **Jira address** | Work packages named after a ticket link to this address followed by the ticket key, e.g. `https://jira.example.com/browse/` | `jira <address>` |
+| **Example ticket** | A ticket key of your Jira that the dialogs show as an example of a work package's name; empty: `RBWDP-20025` | – (only in your preferences) |
 | **Language** | The language of the fixed texts of the output (English or Czech) | `language cs` |
 | **Element types** | `<<Business Process>> Pay` as Archi names them, or `«Process»Pay` as HaF writes them | `type style haf` |
 | **Work package export** | A page per view and element, or one page: the ticket, then each element it changes | `workpackage one-page` |
@@ -1098,7 +1099,8 @@ Archi -application com.archimatetool.commandline.app -consoleLog -nosplash \
 
 | Option | Meaning |
 |--------|---------|
-| `--documentation.folder` | export the whole model's documentation to this folder; default: `output=` of the profile, else the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder (the log says which) |
+| `--documentation.folder` | export the whole model's documentation to this folder; default: `output=` of the profile, else the environment variable `HAF_OUT_DIR` (or the one `--documentation.folder-variable` names), else a new folder `documentation-...` in the temporary folder (the log says which) |
+| `--documentation.folder-variable NAME` | the environment variable read for the folder when neither `--documentation.folder` nor the profile names one; default: `HAF_OUT_DIR` |
 | `--documentation.formats` | comma separated `html`, `pdf`, `confluence`, `markdown`; default: `html,pdf,confluence` |
 | `--documentation.workPackages KEY[,KEY]` | only these work packages: names, or the ticket key a name starts with (`RBWDP-20025`) |
 | `--documentation.views a,b` | only these views: names or ids |

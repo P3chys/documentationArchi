@@ -27,6 +27,7 @@ import io.github.p3chys.documentationarchi.text.KeywordRules;
 public class ExportCommandLine extends AbstractCommandLineProvider {
 
     private static final String FOLDER = "documentation.folder";
+    private static final String FOLDER_VARIABLE = "documentation.folder-variable";
     private static final String FORMATS = "documentation.formats";
     private static final String WORK_PACKAGES = "documentation.workPackages";
     private static final String VIEWS = "documentation.views";
@@ -40,7 +41,10 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
     private static final String ELEMENTS = "documentation.elements";
     private static final String SINGLE_FILE = "documentation.single-file";
 
-    /** The environment variable that names the output folder when neither the options nor a profile do (HaF's). */
+    /**
+     * The environment variable that names the output folder when neither the options nor a profile do (HaF's), unless
+     * --documentation.folder-variable names another.
+     */
     static final String OUT_DIR_VARIABLE = "HAF_OUT_DIR";
 
     /**
@@ -102,10 +106,12 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
             folder = line.hasOption(FOLDER) ? Path.of(line.getOptionValue(FOLDER))
                     : profile != null ? Profiles.output(model, rules, profile) : null;
             if (folder == null) {
-                folder = ExportOutput.defaultFolder(System.getenv(OUT_DIR_VARIABLE), System.getProperty("java.io.tmpdir"));
+                String variable = line.getOptionValue(FOLDER_VARIABLE, OUT_DIR_VARIABLE).strip();
+                String value = variable.isEmpty() ? null : System.getenv(variable);
+                folder = ExportOutput.defaultFolder(value, System.getProperty("java.io.tmpdir"));
                 logMessage("No --" + FOLDER + " and no output= in a profile, exporting to " + folder
-                        + (System.getenv(OUT_DIR_VARIABLE) != null && !System.getenv(OUT_DIR_VARIABLE).isBlank()
-                                ? " (" + OUT_DIR_VARIABLE + ")" : " (a new folder in the temporary folder)"));
+                        + (value != null && !value.isBlank() ? " (" + variable + ")"
+                                : " (a new folder in the temporary folder)"));
             }
             // what is given on the command line overrides the profile
             ModelReader.Selection selection = line.hasOption(WORK_PACKAGES) || line.hasOption(VIEWS)
@@ -195,7 +201,12 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
         Options options = new Options();
         options.addOption(Option.builder().longOpt(FOLDER).hasArg().argName("path")
                 .desc("Export the model's documentation to this folder (default: output= of the profile, else the "
-                        + "environment variable " + OUT_DIR_VARIABLE + ", else the temporary folder)")
+                        + "environment variable " + OUT_DIR_VARIABLE + " or the one --" + FOLDER_VARIABLE + " names, else "
+                        + "the temporary folder)")
+                .build());
+        options.addOption(Option.builder().longOpt(FOLDER_VARIABLE).hasArg().argName("name")
+                .desc("The environment variable that names the output folder when neither --" + FOLDER + " nor the "
+                        + "profile does (default: " + OUT_DIR_VARIABLE + ")")
                 .build());
         options.addOption(Option.builder().longOpt(PROFILE).hasArg().argName("name")
                 .desc("Export as this profile of the model's rules says (profile lines); " + "--" + FOLDER

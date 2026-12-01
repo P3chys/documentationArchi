@@ -676,7 +676,7 @@ This exports the whole model; formats default to HTML, PDF and Confluence (add `
 
 Views, folders and elements can be combined; work packages are a run of their own. A name that matches nothing (or a
 view or element name that matches several) is an error that lists what was not found. Without `--documentation.folder`
-(and no `output=` in the profile) the export goes to the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder;
+(and no `output=` in the profile) the export goes to the environment variable `HAF_OUT_DIR` (another with `--documentation.folder-variable NAME`), else a new folder `documentation-...` in the temporary folder;
 the log says which. A failing run prints its message and exits with code 1 without any error dialog, with or without
 Archi's `--abortOnException`; so does a run whose output folder lacks what the formats promise (`html/index.html`, the
 PDF, `confluence/manifest.json`, `markdown/index.md`). The model's `documentation.rules` file is used automatically; an invalid one fails

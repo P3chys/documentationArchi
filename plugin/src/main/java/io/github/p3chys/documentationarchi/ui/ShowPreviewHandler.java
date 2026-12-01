@@ -28,7 +28,7 @@ public class ShowPreviewHandler extends AbstractHandler {
                     menu ? IWorkbenchPage.VIEW_VISIBLE : IWorkbenchPage.VIEW_ACTIVATE);
             List<Object> selected = menu ? ExportHandler.selected(event) : List.of();
             if (!selected.isEmpty()) {
-                view.show(PreviewTarget.of(selected.get(0)));
+                view.show(PreviewTarget.of(selected.get(0)), PreviewTarget.context(selected.get(0)));
             }
         } catch (PartInitException e) {
             throw new ExecutionException("Cannot open the Documentation Preview", e);

@@ -318,7 +318,9 @@ relationships to elements outside the view, grouped by type.
   print order applies inside each, and elements in no group come first.
 - **Nesting:** an element drawn inside another element on a view, with no relationship between the two, gets
   *Part of: ...* in its description, and the outer one *Contains: ...*. When a relationship connects them, the
-  relationship already says how they belong together, so nothing is added.
+  relationship already says how they belong together, so nothing is added. Only the views that have a page in the
+  export count: a view the rules leave out, or one an export of other views does not include, adds nothing (an
+  export of elements alone, or a one-page work package, has no view pages, so no *Part of* either).
 - The type in front of a name is the ArchiMate type, with the **specialization** after it when the element or
   relationship has one (set in Archi's *Specializations Manager*): *<<Business Actor: Broker>>*,
   *<<Serving Relationship: API call>>*.
@@ -378,8 +380,11 @@ object as the HTML export shows it – the same reading of the model, the same f
 - A missing asset shows in red, as in the export. An invalid `documentation.rules` file shows its error instead.
 - The preview only reads: it never changes the model, and it does not count as an export for the
   [change marks](#9-change-marks-in-the-models-tree).
-- Each element is described where a whole-model export describes it, so an element on several views is described on
-  the first page that shows it (or its **Describe Here** view).
+- Picked in a view, an element (or relationship) is described on that view's page, as an export of that view
+  describes it: the same relationships in its table and the same under *Other related elements*. A view's own page
+  describes everything it shows. Picked in the Models tree, an element is described where a whole-model export
+  describes it: on the first page that shows it, or its **Describe Here** view. Links in the preview keep the view
+  you were on.
 
 ---
 

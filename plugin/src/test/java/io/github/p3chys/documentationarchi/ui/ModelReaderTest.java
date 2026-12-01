@@ -572,6 +572,53 @@ class ModelReaderTest {
         assertThat(clientEntry.partOf).isEmpty(); // the composition says it already
     }
 
+    private static Entry entry(Doc doc, String name) {
+        return doc.pages.stream().flatMap(p -> p.entries.stream()).filter(e -> e.name.equals(name)).findFirst().get();
+    }
+
+    @Test
+    void nestingCountsOnlyOnViewsWithAPageInTheExport() {
+        IArchimateElement system = element(F.createApplicationComponent(), "System", FolderType.APPLICATION);
+        IArchimateElement module = element(F.createApplicationComponent(), "Module", FolderType.APPLICATION);
+        IDiagramModelArchimateObject outer = object(system);
+        outer.getChildren().add(object(module));
+        view("Nested").getChildren().add(outer);
+        IArchimateDiagramModel draft = view("Draft");
+        IProperty exclude = F.createProperty();
+        exclude.setKey(Exclusion.PROPERTY);
+        exclude.setValue("true");
+        draft.getProperties().add(exclude);
+        IDiagramModelArchimateObject drafted = object(system);
+        drafted.getChildren().add(object(actor));
+        draft.getChildren().add(drafted);
+        add(first, system);
+        add(first, module);
+
+        Doc whole = read(model);
+        assertThat(entry(whole, "Module").partOf).extracting(l -> l.label).containsExactly("System");
+        assertThat(entry(whole, "System").contains).extracting(l -> l.label).containsExactly("Module");
+        assertThat(entry(whole, "Client").partOf).isEmpty(); // only on a view the rules leave out
+
+        Doc firstOnly = read(first); // drawn side by side there; nested only on a view not exported
+        assertThat(entry(firstOnly, "Module").partOf).isEmpty();
+        assertThat(entry(firstOnly, "System").contains).isEmpty();
+    }
+
+    @Test
+    void theViewToDescribeOnDescribesWhatItShows() {
+        Doc usual = read(model);
+        assertThat(usual.locate(actor.getId()).page.title).isEqualTo("First");
+        assertThat(entry(usual, "Client").relations).extracting(r -> r.outside).containsExactly(false);
+
+        Doc onSecond = ModelReader.read(ModelReader.Selection.of(List.of(model)).describingOn(second), (v, p) -> { });
+
+        assertThat(onSecond.locate(actor.getId()).page.title).isEqualTo("Second");
+        // as the export of Second has it: Portal is not on Second
+        assertThat(entry(onSecond, "Client").relations).extracting(r -> r.outside).containsExactly(true);
+        assertThat(entry(read(second), "Client").relations).extracting(r -> r.outside).containsExactly(true);
+        assertThat(onSecond.locate(portal.getId()).page.title).isEqualTo("First"); // not on Second: as usual
+    }
+
     @Test
     void wholeModelHasLabelsPageListingWhatCarriesEachLabel() {
         actor.setDocumentation("Who buys #todo");

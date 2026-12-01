@@ -149,6 +149,12 @@ final class ModelReader {
         boolean folders;
         /** The names of what the user selected (views, elements, folders...), which name a partial export. */
         final Set<String> names = new LinkedHashSet<>();
+        /**
+         * The view whose page describes every element it shows, before {@link #HOME} and the first page: the view
+         * the Documentation Preview was opened on, so that it describes them as an export of that view does. Null
+         * for none, as in every export.
+         */
+        IDiagramModel describeOn;
 
         private Selection(IArchimateModel model, boolean wholeModel) {
             this.model = model;
@@ -185,6 +191,12 @@ final class ModelReader {
                 return label(((IDiagramModelComponent) o).getDiagramModel());
             }
             return null;
+        }
+
+        /** @param view see {@link #describeOn}; null for none */
+        Selection describingOn(IDiagramModel view) {
+            describeOn = view;
+            return this;
         }
 
         /** What the rules leave out of this export. */
@@ -780,9 +792,14 @@ final class ModelReader {
                 .collect(Collectors.joining("\n\n")));
     }
 
-    /** Whether this view's page describes the element: unless its home is another view of the export that shows it. */
+    /**
+     * Whether this view's page describes the element: unless its home is another view of the export that shows it.
+     * The view of {@link Selection#describeOn} is the home of all it shows.
+     */
     private boolean describedOn(IArchimateElement element, IDiagramModel view) {
-        String home = home(element);
+        IDiagramModel on = selection.describeOn;
+        String home = on != null && viewPages.getOrDefault(on.getId(), Set.of()).contains(element) ? on.getId()
+                : home(element);
         return home == null || home.equals(view.getId())
                 || !viewPages.getOrDefault(home, Set.of()).contains(element);
     }
@@ -1237,10 +1254,13 @@ final class ModelReader {
         return null;
     }
 
-    /** Elements drawn inside one another on any view, where no relationship says how they belong together. */
+    /**
+     * Elements drawn inside one another, where no relationship says how they belong together: on the views that have
+     * a page in this export, never on one the rules leave out or the export does not show.
+     */
     private void nesting(IArchimateElement element, Entry entry) {
         for (IDiagramModelArchimateComponent c : element.getReferencingDiagramComponents()) {
-            if (!(c instanceof IDiagramModelArchimateObject)) {
+            if (!(c instanceof IDiagramModelArchimateObject) || !viewPages.containsKey(c.getDiagramModel().getId())) {
                 continue;
             }
             IDiagramModelArchimateObject parent = enclosing(c, IDiagramModelArchimateObject.class);

@@ -108,6 +108,39 @@ class PreviewTargetTest {
     }
 
     @Test
+    void whatIsPickedOnAViewHasThatViewAsItsContext() {
+        assertThat(PreviewTarget.context(actorFigure)).isSameAs(view);
+        assertThat(PreviewTarget.context(note)).isSameAs(view);
+        assertThat(PreviewTarget.context(view)).isSameAs(view);
+        assertThat(PreviewTarget.context(actor)).isNull(); // picked in the Models tree
+        assertThat(PreviewTarget.context(model)).isNull();
+    }
+
+    @Test
+    void elementPickedOnAViewIsDescribedThereAsItsExportHasIt() {
+        IArchimateDiagramModel billing = F.createArchimateDiagramModel();
+        billing.setName("Billing");
+        model.getFolder(FolderType.DIAGRAMS).getElements().add(billing);
+        IDiagramModelArchimateObject there = F.createDiagramModelArchimateObject();
+        there.setArchimateElement(actor);
+        billing.getChildren().add(there);
+        IDiagramModelArchimateObject portalThere = F.createDiagramModelArchimateObject();
+        portalThere.setArchimateElement(portal);
+        billing.getChildren().add(portalThere);
+
+        assertThat(html(there)).contains("Described on <a href=\"#ref-" + view.getId() + "\">Sales</a>");
+        Doc doc = ModelReader.read(ModelReader.Selection.of(List.of(model)).describingOn(PreviewTarget.context(there)),
+                (v, page) -> { });
+        String picked = PreviewTarget.html(PreviewTarget.of(there), doc, KeywordRules.defaults(), p -> null,
+                new HashSet<>());
+        assertThat(picked).contains("Described on <a href=\"#ref-" + billing.getId() + "\">Billing</a>")
+                .doesNotContain("Other related elements"); // Portal is on Billing too
+        // the view's own page describes all it shows, as its export does
+        assertThat(PreviewTarget.html(billing, doc, KeywordRules.defaults(), p -> null, new HashSet<>()))
+                .contains("<h3 id=\"e-" + actor.getId() + "\">").contains("<h3 id=\"e-" + portal.getId() + "\">");
+    }
+
+    @Test
     void relationshipIsBothEnds() {
         assertThat(html(serving)).contains("<h3 id=\"e-" + actor.getId() + "\">").contains("<h3 id=\"e-" + portal.getId() + "\">");
     }

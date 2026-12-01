@@ -265,7 +265,7 @@ public final class PreviewView extends ViewPart {
             html = Preview.message(e.getMessage());
         } catch (IOException | RuntimeException e) {
             Activator.log("The documentation preview failed", e);
-            html = Preview.message("The preview failed: " + e);
+            html = Preview.message("The preview failed. " + Problems.describe(e));
         }
         try {
             load(html);

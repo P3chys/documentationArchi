@@ -280,13 +280,13 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
                     result[0] = "Signed in to " + confluence.url() + " as " + name + ".";
                     ok[0] = true;
                 } catch (IOException | RuntimeException e) {
-                    result[0] = e.getMessage() != null ? e.getMessage() : e.toString();
+                    result[0] = Problems.describe(e);
                 } finally {
                     monitor.done();
                 }
             });
         } catch (InvocationTargetException | InterruptedException e) {
-            result[0] = e.toString();
+            result[0] = Problems.describe(e);
         }
         if (ok[0]) {
             MessageDialog.openInformation(getShell(), "Confluence", result[0]);

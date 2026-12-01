@@ -194,10 +194,8 @@ final class ConfluenceParentDialog extends TitleAreaDialog {
             String error = null;
             try {
                 result = read.call();
-            } catch (IOException | RuntimeException e) {
-                error = e.getMessage() != null ? e.getMessage() : e.toString();
             } catch (Exception e) {
-                error = e.toString();
+                error = Problems.describe(e);
             }
             T r = result;
             String err = error;

@@ -62,7 +62,7 @@ public class ExportCommandLine extends AbstractCommandLineProvider {
             export(line);
         } catch (Exception e) {
             if (!(e instanceof Reported)) {
-                logError(e.getMessage() != null ? e.getMessage() : e.toString());
+                logError(Problems.describe(e));
             }
             fail(e);
         }

@@ -183,7 +183,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         new Label(output, SWT.NONE).setText("&Language:");
         language = combo(output, "English", "Czech");
         language.setToolTipText("The language of the fixed texts of the output (Contents, Views, Properties...)");
-        new Label(output, SWT.NONE).setText("Element &types:");
+        new Label(output, SWT.NONE).setText("Element t&ypes:");
         typeStyle = combo(output, "As Archi names them: <<Business Process>> Pay",
                 "As HaF writes them: «Process»Pay");
         new Label(output, SWT.NONE).setText("&Work package export:");
@@ -197,17 +197,17 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         Composite pdf = new Composite(output, SWT.NONE);
         GridLayoutFactory.fillDefaults().numColumns(3).applyTo(pdf);
         pdfCover = check(pdf, "C&over page", 1);
-        pdfContents = check(pdf, "Table of c&ontents", 1);
-        pdfLandscape = check(pdf, "&Landscape pages for wide views", 1);
+        pdfContents = check(pdf, "Table of co&ntents", 1);
+        pdfLandscape = check(pdf, "Lan&dscape pages for wide views", 1);
         new Label(output, SWT.NONE).setText("HTML:");
-        htmlSingleFile = check(output, "One self-contained &file per page (pictures and style inside)", 1);
+        htmlSingleFile = check(output, "One self-contained fil&e per page (pictures and style inside)", 1);
         for (Button b : new Button[] { pdfCover, pdfContents, pdfLandscape, htmlSingleFile }) {
             b.addListener(SWT.Selection, e -> generalChanged());
         }
 
         Group entries = group(c, "Element descriptions");
         showViews = check(entries, "Show the &views an element appears on (\"Views: ...\")", 2);
-        showWorkPackages = check(entries, "Show the work &packages that change an element (\"Work packages: ...\")", 2);
+        showWorkPackages = check(entries, "Show the work pac&kages that change an element (\"Work packages: ...\")", 2);
         hidden = field(entries, "&Hide properties:", "internal*, owner",
                 "Properties with these keys are never printed, separated by commas; * at the end matches any ending");
         excluded = field(entries, "Leave out la&bels:", "draft, wip",

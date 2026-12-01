@@ -70,6 +70,16 @@ class RichTextTest {
         assertThat(RichText.inlines(text, rules)).allMatch(i -> i.kind == InlineKind.TEXT);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = ';', value = {
+            "See https://en.wikipedia.org/wiki/Set_(mathematics).; https://en.wikipedia.org/wiki/Set_(mathematics)",
+            "(see https://en.wikipedia.org/wiki/Set_(mathematics)); https://en.wikipedia.org/wiki/Set_(mathematics)",
+            "(see https://example.com/a); https://example.com/a"})
+    void urlKeepsTheBracketThatClosesOneOfItsOwn(String text, String url) {
+        assertThat(RichText.inlines(text, rules)).filteredOn(i -> i.kind == InlineKind.URL).extracting(i -> i.text)
+                .containsExactly(url);
+    }
+
     @Test
     void urlsBecomeLinksWithoutTrailingPunctuation() {
         List<Inline> inlines = RichText.inlines("See https://example.com/a#risk, then", rules);

@@ -433,6 +433,10 @@ object as the HTML export shows it – the same reading of the model, the same f
 
 - It follows the selection in the Models tree and in the views. Changes show half a second after you stop – type a
   description in the Properties view and watch it formatted. The focus stays where you type.
+- Its toolbar has **Refresh**, which reads and draws everything again (the pictures and the formatting rules too),
+  and **Follow Selection**: turn it off to keep the preview on what it shows while you select and edit elsewhere.
+  It still shows changes to that object, and **Show in Preview** and links in the preview still change it. Archi
+  remembers the choice.
 - The picture of a view is drawn again only when something on that view changes (or an element on it is renamed).
 - Click a link to another element or view, or an element in the picture, to show that one. Web links open in your
   browser, and links to the page's assets open the file with its program if it is a document or picture (PDF, Office

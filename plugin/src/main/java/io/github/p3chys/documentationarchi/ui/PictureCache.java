@@ -56,4 +56,9 @@ final class PictureCache {
         page.areas.clear();
         page.areas.addAll(picture.drawn.areas);
     }
+
+    /** Forgets every picture, so the next ones are drawn anew. */
+    void clear() {
+        pictures.clear();
+    }
 }

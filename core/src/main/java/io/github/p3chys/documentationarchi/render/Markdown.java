@@ -90,7 +90,8 @@ final class Markdown {
             case "h4":
             case "h5":
             case "h6": {
-                String anchor = e.getAttribute("id").isEmpty() ? "" : "<a id=\"" + e.getAttribute("id") + "\"></a>\n";
+                // the parser unescaped the id; a model's ids can hold anything, so it is escaped again
+                String anchor = e.getAttribute("id").isEmpty() ? "" : "<a id=\"" + Xml.escape(e.getAttribute("id")) + "\"></a>\n";
                 return anchor + "#".repeat(name.charAt(1) - '0') + " " + inlines(e).strip();
             }
             case "p":

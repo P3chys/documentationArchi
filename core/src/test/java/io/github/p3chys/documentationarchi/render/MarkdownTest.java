@@ -56,6 +56,12 @@ class MarkdownTest {
     }
 
     @Test
+    void anchorIdsStayInTheirAttribute() {
+        assertThat(Markdown.of("<h3 id=\"e-x&quot;&gt;&lt;script&gt;\">Name</h3>"))
+                .isEqualTo("<a id=\"e-x&quot;&gt;&lt;script&gt;\"></a>\n### Name\n");
+    }
+
+    @Test
     void notWellFormedSaysSo() {
         assertThatThrownBy(() -> Markdown.of("<p>open")).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not well-formed");

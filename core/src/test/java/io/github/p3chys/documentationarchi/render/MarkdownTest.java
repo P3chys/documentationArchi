@@ -87,6 +87,11 @@ class MarkdownTest {
     }
 
     @Test
+    void entityWrittenInTheTextStaysText() {
+        assertThat(Markdown.of("<p>a&amp;nbsp;b &amp;#60; AT&amp;T &amp; co</p>")).isEqualTo("a\\&nbsp;b \\&#60; AT&T & co\n");
+    }
+
+    @Test
     void notWellFormedSaysSo() {
         assertThatThrownBy(() -> Markdown.of("<p>open")).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not well-formed");

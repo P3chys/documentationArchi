@@ -30,6 +30,7 @@ final class Markdown {
     private static final Pattern SPACES = Pattern.compile("[ \\t\\r\\n]+");
     /** What would start a heading, a list, a quote, a rule or a fence at the start of a paragraph. */
     private static final Pattern BLOCK_START = Pattern.compile("^(#|[-+>](\\s|$)|-{3,}|~{3,})");
+    private static final Pattern ENTITY = Pattern.compile("&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});");
     /** The number of a numbered item at the start of a paragraph. */
     private static final Pattern NUMBER_START = Pattern.compile("^\\d+(?=[.)](\\s|$))");
 
@@ -285,13 +286,17 @@ final class Markdown {
         return href.matches(".*[\\s()<>].*") ? "<" + href.replace("<", "%3C").replace(">", "%3E") + ">" : href;
     }
 
-    /** Text with what Markdown would read as markup escaped; a "<" only where it could start an HTML tag. */
+    /**
+     * Text with what Markdown would read as markup escaped; a "<" only where it could start an HTML tag, a "&" only
+     * where it starts an entity such as &amp;nbsp; written in the text.
+     */
     private static String escape(String text) {
         StringBuilder s = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             char next = i + 1 < text.length() ? text.charAt(i + 1) : ' ';
-            if ("\\`*_[]".indexOf(c) >= 0 || c == '<' && (Character.isLetter(next) || "/!?".indexOf(next) >= 0)) {
+            if ("\\`*_[]".indexOf(c) >= 0 || c == '<' && (Character.isLetter(next) || "/!?".indexOf(next) >= 0)
+                    || c == '&' && ENTITY.matcher(text).region(i, text.length()).lookingAt()) {
                 s.append('\\');
             }
             s.append(c);

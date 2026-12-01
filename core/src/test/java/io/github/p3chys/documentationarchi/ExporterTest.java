@@ -181,6 +181,16 @@ class ExporterTest {
     }
 
     @Test
+    void longConfluenceTitleIsCutBetweenCharactersNotInsideOne() throws Exception {
+        doc = new Doc("M", List.of(new DocPage("r", "M"), new DocPage("a", "x".repeat(239) + "😀 and more")));
+
+        export(Format.CONFLUENCE);
+
+        assertThat(Files.readString(folder.resolve("confluence/manifest.json")))
+                .contains("\"title\": \"" + "x".repeat(239) + "\"");
+    }
+
+    @Test
     void pdfHasAllPagesWithUnicodeTextAndInternalLinks() throws Exception {
         export(Format.PDF);
 

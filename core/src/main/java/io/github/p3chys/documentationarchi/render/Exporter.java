@@ -672,7 +672,9 @@ public final class Exporter {
      * case: two pages of the export with the same title get " (2)" and on.
      */
     private static String confluenceTitle(String name, Set<String> taken) {
-        String title = name.length() > MAX_TITLE ? name.substring(0, MAX_TITLE) : name;
+        // never half of an emoji: the manifest could not be written
+        String title = name.length() > MAX_TITLE
+                ? name.substring(0, MAX_TITLE - (Character.isHighSurrogate(name.charAt(MAX_TITLE - 1)) ? 1 : 0)) : name;
         String candidate = title;
         for (int i = 2; !taken.add(candidate.toLowerCase(Locale.ROOT)); i++) {
             candidate = title + " (" + i + ")";

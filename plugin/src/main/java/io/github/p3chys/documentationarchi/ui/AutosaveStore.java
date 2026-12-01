@@ -62,7 +62,7 @@ final class AutosaveStore {
 
     /** Where the copy of the model with this id is written; its folder is made. */
     Path modelFile(String id) throws IOException {
-        Path dir = folder.resolve(safe(id));
+        Path dir = dir(id);
         Files.createDirectories(dir);
         return dir.resolve(MODEL);
     }
@@ -74,14 +74,14 @@ final class AutosaveStore {
         info.setProperty("name", name == null ? "" : name);
         info.setProperty("original", original == null ? "" : original.toAbsolutePath().toString());
         info.setProperty("saved", Long.toString(time));
-        try (Writer out = Files.newBufferedWriter(folder.resolve(safe(id)).resolve(INFO), StandardCharsets.UTF_8)) {
+        try (Writer out = Files.newBufferedWriter(dir(id).resolve(INFO), StandardCharsets.UTF_8)) {
             info.store(out, "Autosave of a model with unsaved changes");
         }
     }
 
     /** @return null when there is no complete backup of the model */
     Backup find(String id) {
-        return read(folder.resolve(safe(id)));
+        return read(dir(id));
     }
 
     /** Every complete backup, oldest first. */
@@ -106,7 +106,7 @@ final class AutosaveStore {
 
     /** Removes the backup of the model, if there is one. */
     void delete(String id) {
-        Path dir = folder.resolve(safe(id));
+        Path dir = dir(id);
         if (!Files.isDirectory(dir)) {
             return;
         }
@@ -145,8 +145,21 @@ final class AutosaveStore {
         }
     }
 
-    /** A model id as a folder name: Archi's ids are already safe, an imported model's may not be. */
+    /**
+     * A model id as a folder name: Archi's ids are already safe, an imported model's may not be. Dots go too, so
+     * that no id ("..") names a folder outside this one.
+     */
     static String safe(String id) {
-        return id.replaceAll("[^A-Za-z0-9_.-]", "_");
+        String name = id == null ? "" : id.replaceAll("[^A-Za-z0-9_-]", "_");
+        return name.isEmpty() ? "_" : name;
+    }
+
+    /** The folder of the model's backup, always directly inside this store's folder. */
+    private Path dir(String id) {
+        Path dir = folder.resolve(safe(id)).normalize();
+        if (!folder.normalize().equals(dir.getParent())) {
+            throw new IllegalArgumentException("Not a model id: " + id);
+        }
+        return dir;
     }
 }

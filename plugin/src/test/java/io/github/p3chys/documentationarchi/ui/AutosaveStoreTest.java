@@ -70,4 +70,16 @@ class AutosaveStoreTest {
         assertThat(backup.id).isEqualTo("a/b:c");
         assertThat(backup.file.getParent().getFileName().toString()).isEqualTo("a_b_c");
     }
+
+    @Test
+    void noIdReachesOutsideTheStore() throws IOException {
+        AutosaveStore store = store();
+        Path outside = Files.writeString(dir.resolve("keep.txt"), "x");
+        for (String id : new String[] { "..", ".", "", "../keep.txt", "..\\x" }) {
+            assertThat(store.modelFile(id).getParent().getParent()).isEqualTo(dir.resolve("autosave"));
+            store.delete(id);
+        }
+        assertThat(outside).exists();
+        assertThat(dir.resolve("autosave")).exists();
+    }
 }

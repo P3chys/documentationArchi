@@ -12,7 +12,7 @@ import org.eclipse.swt.widgets.Text;
 
 import io.github.p3chys.documentationarchi.text.KeywordRules;
 
-/** All keyword rules as text, one per line, for copying between machines or editing many at once. */
+/** All rules as text, settings and keywords, one per line, for copying between machines or editing many at once. */
 final class KeywordTextDialog extends TitleAreaDialog {
 
     private final String initial;
@@ -27,7 +27,7 @@ final class KeywordTextDialog extends TitleAreaDialog {
     @Override
     protected void configureShell(Shell shell) {
         super.configureShell(shell);
-        shell.setText("Keywords as Text");
+        shell.setText("All Settings as Text");
     }
 
     @Override
@@ -37,7 +37,7 @@ final class KeywordTextDialog extends TitleAreaDialog {
 
     @Override
     protected Control createDialogArea(Composite parent) {
-        setTitle("Keywords as Text");
+        setTitle("All Settings as Text");
         setMessage("One rule per line; lines starting with # are explanations and are not kept.");
         Composite area = (Composite) super.createDialogArea(parent);
         text = new Text(area, SWT.BORDER | SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL);

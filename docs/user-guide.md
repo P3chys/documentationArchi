@@ -615,7 +615,7 @@ from content until the next export.
 - A view counts as changed when anything on it moves or changes, or an element on it is renamed, because its picture
   changes.
 - PrintOrder elements and their links never get a mark.
-- To hide the marks, untick **Mark in the model tree what no export shows yet** in
+- To hide the marks, untick **Mark what no export shows yet** (group *Models tree*) in
   [Preferences > Documentation Export](#11-documentation-formatting-changing-the-look).
 
 ### Publishing: what the readers have
@@ -741,9 +741,9 @@ is exported as shown in [Element descriptions](#element-descriptions).
 **Confluence** (the address, user name and password for uploading, see
 [Publishing to Confluence](#13-publishing-to-confluence)).
 
-**What it gives:** the settings of every later export, in all three formats. They are kept in Archi's preferences on
+**What it gives:** the settings of every later export, in every format. They are kept in Archi's preferences on
 your computer, not in the model – **Save as Project Rules...** at the bottom writes them next to a model so everyone
-gets the same (see [Project rules](#project-rules)). **Edit All as Text...** shows the settings of both tabs as
+gets the same (see [Project rules](#project-rules)). **Edit All as Text...** shows the settings of the General and Formatting tabs as
 [rule lines](#edit-as-text), with the ones no tab shows (profiles, catalogs, fixed texts, page sections).
 
 ### General settings
@@ -818,7 +818,7 @@ background or larger size in every version; the editors say so where it matters.
 `#` are explanations and are not kept. An invalid line is reported at the top and **OK** stays disabled until it's
 fixed.
 
-<p align="center"><img src="images/keywords-as-text.png" width="703" alt="Keywords as Text dialog"></p>
+<p align="center"><img src="images/keywords-as-text.png" width="703" alt="All Settings as Text dialog"></p>
 
 ```text
 panel warning Open question            a line "Open question: ..." becomes a warning panel
@@ -1034,7 +1034,8 @@ under it, so the uploaded pages form the same tree as the folders.
 1. **Preferences > Documentation Export**, tab **Confluence**: the **Address** (`https://confluence.example.com`),
    your **User name** and **Password**. Leave the user name empty to give a personal access token as the password.
    **Test Connection** signs in and says as whom. The password is kept in Eclipse's secure storage,
-   never with the other settings or in the model.
+   never with the other settings or in the model. The address must start with `http://` or `https://`; the page says
+   so until it does.
 2. In the export dialog, tick **Confluence pages**, then **Upload to Confluence under:**. The first time, a window
    asks for the **Space key**: the key in the space's address (`ARCH` in `https://confluence.example.com/display/ARCH/`).
    The keys used last are in its list. **Open** (or Enter) reads that space alone, never all of Confluence; expand it
@@ -1158,4 +1159,4 @@ Missing assets are logged as errors, and with `--documentation.strict` they fail
 | A picture shows as *[missing asset: name]* in red | The file isn't in `Assets`, the name matches several files (use its path), or it links outside `Assets`. The export's final message lists each case. |
 | The PDF can't show an SVG | SVG files become links to the copy in `assets/` next to the PDF. Use PNG for pictures that must appear in the PDF. |
 | Old plugin still active after an upgrade | Uninstall the old version in **Manage Plug-ins** before installing the new one, then restart. |
-| The change marks are distracting | Untick **Mark in the model tree what no export shows yet** in **Preferences > Documentation Export**. |
+| The change marks are distracting | Untick **Mark what no export shows yet** (group *Models tree*) in **Preferences > Documentation Export > General**. |

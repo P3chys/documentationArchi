@@ -105,6 +105,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
     private Text confluenceUser;
     private Text confluencePassword;
     private Label confluenceTarget;
+    /** What is wrong in the General tab, null if nothing. */
+    private String generalProblem;
     /** True while the General tab is filled from the rules, which is no change by the user. */
     private boolean showing;
     /** False until the list is changed: saved rules that could not be loaded are not overwritten by an empty list. */
@@ -142,8 +144,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         GridDataFactory.fillDefaults().grab(true, false).hint(420, SWT.DEFAULT).applyTo(projectLine);
         showProjectRules();
         Button text = button(c, "Edit All as &Text...", this::editAsText);
-        text.setToolTipText("Every setting of both tabs as rule lines, with the ones no tab shows (profiles, catalogs, "
-                + "fixed texts, page sections...)");
+        text.setToolTipText("Every setting of the General and Formatting tabs as rule lines, with the ones no tab shows "
+                + "(profiles, catalogs, fixed texts, page sections...)");
         Button project = button(c, "Save as &Project Rules...", this::saveAsProjectRules);
         project.setToolTipText("Write these settings next to a model's file (" + ProjectRules.NAME + "), so everyone "
                 + "exporting that model gets the same documentation");
@@ -231,6 +233,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         confluenceUrl.setText(Prefs.confluenceUrl());
         confluenceUser.setText(Prefs.confluenceUser());
         confluencePassword.setText(Secrets.confluencePassword());
+        confluenceUrl.addListener(SWT.Modify, e -> updateValid());
         new Label(connection, SWT.NONE);
         hint(connection, "Confluence Data Center or Server. With the user name empty, the password is a personal "
                 + "access token. The password is kept in Eclipse's secure storage, not with the other settings.");
@@ -387,12 +390,22 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         changed = true;
         try {
             readGeneral().applyTo(settings);
-            setErrorMessage(null);
-            setValid(true);
+            generalProblem = null;
         } catch (IllegalArgumentException e) {
-            setErrorMessage(e.getMessage());
-            setValid(false);
+            generalProblem = e.getMessage();
         }
+        updateValid();
+    }
+
+    /** Shows what is wrong in the General or the Confluence tab, the first found; OK waits until it is corrected. */
+    private void updateValid() {
+        String url = confluenceUrl.getText().strip();
+        String problem = generalProblem != null ? generalProblem
+                : !url.isEmpty() && !url.matches("(?i)https?://[^/\\s]+\\S*")
+                        ? "Confluence address: it must start with http:// or https://, e.g. https://confluence.example.com"
+                        : null;
+        setErrorMessage(problem);
+        setValid(problem == null);
     }
 
     /** Puts the setting rules into the General tab. */
@@ -412,7 +425,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         hidden.setText(String.join(", ", s.hiddenProperties));
         excluded.setText(String.join(", ", s.excludedLabels));
         showing = false;
-        setValid(true);
+        generalProblem = null;
+        updateValid();
     }
 
     private GeneralSettings readGeneral() {
@@ -663,7 +677,6 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         KeywordTextDialog dialog = new KeywordTextDialog(getShell(), all().format());
         if (dialog.open() == Window.OK) {
             load(dialog.rules());
-            setErrorMessage(null);
         }
     }
 
@@ -724,7 +737,6 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout.setEnabled(true);
         showViews.setSelection(true);
         showWorkPackages.setSelection(true);
-        setErrorMessage(null);
         super.performDefaults();
     }
 

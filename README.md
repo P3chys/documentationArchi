@@ -357,8 +357,8 @@ package and its elements are up to date again. A view counts as changed when any
 element on it is renamed, since its picture changes. PrintOrder and its links never get a mark.
 
 The plugin remembers what each export showed in Archi's own settings folder (per model, per computer), not in the
-model, so exporting doesn't change the model. To hide the marks, untick **Mark in the model tree what no export shows
-yet** in **Preferences > Documentation Export**.
+model, so exporting doesn't change the model. To hide the marks, untick **Mark what no export shows yet** (group *Models tree*)
+in **Preferences > Documentation Export > General**.
 
 ### Publishing: what the readers have
 

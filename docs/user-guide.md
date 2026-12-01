@@ -22,8 +22,9 @@ This guide explains every function of the plugin: where to find it, what it need
 7. [Print Order](#7-print-order)
 8. [Work packages (Jira tickets)](#8-work-packages-jira-tickets)
 9. [Change marks in the Models tree](#9-change-marks-in-the-models-tree)
+   - [Check Documentation](#check-documentation)
 10. [Formatting descriptions](#10-formatting-descriptions)
-11. [Documentation Formatting (changing the look)](#11-documentation-formatting-changing-the-look)
+11. [Settings](#11-settings)
 12. [Assets: pictures and files](#12-assets-pictures-and-files)
 13. [Publishing to Confluence](#13-publishing-to-confluence)
 14. [Command line and automation](#14-command-line-and-automation)
@@ -39,13 +40,15 @@ Every right-click command is in the **Documentation** submenu of the context men
 | Function | Where | What it takes | What it gives |
 |----------|-------|---------------|---------------|
 | [Export Documentation...](#5-export-documentation) | Right-click in the Models tree or in a view | A model, folder, views, elements, relationships or work packages; a target folder; the formats | HTML pages, a PDF, Confluence pages and Markdown pages in a folder named after what is exported, optionally uploaded to Confluence |
+| [Show in Preview](#documentation-preview) | Right-click in the Models tree or in a view; **Window > Documentation Preview** | Any object of a model | The object as the HTML export shows it, kept up to date while you edit |
+| [Check...](#check-documentation) | Right-click in the Models tree or in an ArchiMate view | The model of the selection | What is missing or wrong in its documentation, without exporting |
 | [Print Order...](#7-print-order) | Right-click a view (tree or view editor) | A view | The order in which the export describes the view's elements, saved in the model |
 | [Work Packages...](#8-work-packages-jira-tickets) | Right-click anything in a model | A model; selected elements to link | All work packages, what they change and what isn't exported yet; ticks link the selected elements |
 | [Insert Reference...](#10-formatting-descriptions) | Right-click one object | One element, relationship, view, note or the model; the element or view to refer to | A `[[ref:id]]` link at the end of the description, showing the target's current name |
 | [Describe Here](#element-descriptions) | Right-click elements in an ArchiMate view | Elements of the view | The export describes them on this view's page instead of the first that shows them |
 | [Add Asset...](#12-assets-pictures-and-files) | Right-click one object | One element, relationship, view, note or the model; files from disk | The files copied into `Assets`, and a link to them in the description |
 | [Change marks](#9-change-marks-in-the-models-tree) | Models tree (automatic) | Nothing – it watches the model | Dots showing what no export reflects yet |
-| [Settings...](#11-documentation-formatting-changing-the-look) | **Tools > Documentation**, the **Documentation** submenu, **Preferences > Documentation Export** | The Jira address, language, layout; colours, sizes and keywords | What every export holds and how it looks |
+| [Settings...](#11-settings) | **Tools > Documentation**, the **Documentation** submenu, **Preferences > Documentation Export** | The Jira address, language, layout; colours, sizes and keywords; the Confluence connection | What every export holds and how it looks |
 | [User Guide](#4-where-the-functions-are) | **Tools > Documentation**, the **Documentation** submenu | – | This guide, in the web browser |
 | [Command line export](#14-command-line-and-automation) | Archi's command line | A model file and a folder | The same documentation, for CI and scheduled builds |
 
@@ -616,7 +619,7 @@ from content until the next export.
   changes.
 - PrintOrder elements and their links never get a mark.
 - To hide the marks, untick **Mark what no export shows yet** (group *Models tree*) in
-  [Preferences > Documentation Export](#11-documentation-formatting-changing-the-look).
+  [Preferences > Documentation Export](#11-settings).
 
 ### Publishing: what the readers have
 
@@ -734,7 +737,7 @@ is exported as shown in [Element descriptions](#element-descriptions).
 
 ---
 
-## 11. Documentation Formatting (changing the look)
+## 11. Settings
 
 **Where:** **Tools > Documentation > Settings...**, **Documentation > Settings...** in any context menu, or
 **Preferences > Documentation Export** (the same page). It has three tabs, **General**, **Formatting** and

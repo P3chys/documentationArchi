@@ -69,6 +69,19 @@ class PreviewTest {
     }
 
     @Test
+    void linkToACopyOfAnElementLeadsToTheElementsId() {
+        Entry copy = new Entry("e1", "Client", "Business Actor", "", List.of(), List.of(), List.of());
+        copy.form = Entry.Form.COPY;
+        DocPage other = new DocPage("v2", "Back office");
+        other.entries.add(copy);
+        other.contents.add(new Link("e1", "Client"));
+        doc = new Doc("Model", List.of(view, other));
+
+        assertThat(Preview.page(doc, other, KeywordRules.defaults(), null, used))
+                .contains("<h3 id=\"e-e1-back-office\">").contains("<a href=\"#ref-e1\">Client</a>");
+    }
+
+    @Test
     void elementIsItsDescriptionNamingThePageItIsOn() {
         String html = Preview.elements(doc, List.of("e2"), KeywordRules.defaults(), used);
 

@@ -88,7 +88,7 @@ final class HtmlDialect implements Dialect {
     private String href(Doc.Location to, DocPage from) {
         String href;
         if (preview != null) {
-            href = Preview.REF + (to.anchor != null ? to.anchor.substring(Preview.ENTRY.length()) : to.page.id);
+            href = Preview.REF + to.id;
         } else if (singleDocument) {
             href = "#" + (to.anchor != null ? to.anchor : pageId(to.page));
         } else {

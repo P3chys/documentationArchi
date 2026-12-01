@@ -22,8 +22,6 @@ public final class Preview {
 
     /** In front of the id of the view or element a link of the preview leads to. */
     public static final String REF = "#ref-";
-    /** In front of an element's id in its anchor, see {@link Entry#anchor()}. */
-    static final String ENTRY = "e-";
     private static final String STYLE = resource("style.css");
 
     private Preview() {

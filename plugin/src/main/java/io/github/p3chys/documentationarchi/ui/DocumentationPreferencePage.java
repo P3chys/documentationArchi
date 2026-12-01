@@ -41,6 +41,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Spinner;
 import org.eclipse.swt.widgets.TabFolder;
 import org.eclipse.swt.widgets.TabItem;
 import org.eclipse.swt.widgets.Table;
@@ -88,6 +89,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
     private Label projectLine;
     private Text jira;
     private Text ticketExample;
+    private Spinner autosave;
     private Combo language;
     private Combo typeStyle;
     private Combo workPackage;
@@ -224,6 +226,17 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout = check(tree, "&Ignore layout-only changes (moved boxes, bend points, sizes, fonts, colours)", 2);
         ((GridData) ignoreLayout.getLayoutData()).horizontalIndent = 16;
         marks.addListener(SWT.Selection, e -> ignoreLayout.setEnabled(marks.getSelection()));
+
+        Group backup = group(c, "Autosave");
+        Composite every = new Composite(backup, SWT.NONE);
+        GridLayoutFactory.fillDefaults().numColumns(3).applyTo(every);
+        GridDataFactory.fillDefaults().span(2, 1).applyTo(every);
+        new Label(every, SWT.NONE).setText("A&utosave models with unsaved changes every");
+        autosave = new Spinner(every, SWT.BORDER);
+        autosave.setValues(Prefs.autosaveMinutes(), 0, 120, 0, 1, 5);
+        new Label(every, SWT.NONE).setText("minutes (0: never)");
+        autosave.setToolTipText("A copy goes to Archi's own folder, never over the model's file. When Archi closes or "
+                + "crashes before the model is saved, opening it again offers the changes back.");
         return c;
     }
 
@@ -747,6 +760,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         showViews.setSelection(true);
         showWorkPackages.setSelection(true);
         ticketExample.setText("");
+        autosave.setSelection(5);
         super.performDefaults();
     }
 
@@ -767,6 +781,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         Prefs.showViews(showViews.getSelection());
         Prefs.showWorkPackages(showWorkPackages.getSelection());
         Prefs.ticketExample(ticketExample.getText());
+        Prefs.autosaveMinutes(autosave.getSelection());
         if (marks.getSelection() != Prefs.marks() || ignoreLayout.getSelection() != Prefs.ignoreLayout()) {
             Prefs.marks(marks.getSelection());
             Prefs.ignoreLayout(ignoreLayout.getSelection());

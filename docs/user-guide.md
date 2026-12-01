@@ -770,6 +770,7 @@ gets the same (see [Project rules](#project-rules)). **Edit All as Text...** sho
 | **Hide properties** | Property keys never printed, separated by commas; `*` at the end matches any ending | `hide property <key>` |
 | **Leave out labels** | Views, elements and relationships labelled `#draft` stay out of every export | `exclude label draft` |
 | **Mark what no export shows yet** | The [change marks](#9-change-marks-in-the-models-tree) in the Models tree, and whether layout-only changes count | this computer only |
+| **Autosave** | Every few minutes (default 5; 0: never) a copy of each model with unsaved changes goes to Archi's own folder, never over the model's file. Saving or closing the model deletes it. If Archi crashes or closes before you save, opening the model again (or starting Archi) offers the changes back: **Restore** opens them as unsaved changes of the model, so its file changes only when you save; **Discard** deletes the copy; **Not Now** asks again next time | this computer only |
 
 The two *Show the ...* ticks and the change marks belong to your computer and apply to every export from it,
 whichever rules file the model has; to leave the views or work packages out for everyone, put an `entry` line

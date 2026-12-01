@@ -223,6 +223,7 @@
 
    <extension point="org.eclipse.ui.startup">
       <startup class="io.github.p3chys.documentationarchi.ui.ExportMarks"/>
+      <startup class="io.github.p3chys.documentationarchi.ui.Autosave"/>
    </extension>
 
    <extension point="org.eclipse.ui.preferencePages">

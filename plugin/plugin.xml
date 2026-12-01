@@ -3,7 +3,7 @@
 <plugin>
    <extension point="org.eclipse.ui.commands">
       <command id="io.github.p3chys.documentationarchi.export" name="Export Documentation..."
-            description="Export the selected model, views or elements as HTML, PDF and Confluence pages"/>
+            description="Export the selected model, views or elements as HTML pages, a PDF, Confluence pages or Markdown pages"/>
       <command id="io.github.p3chys.documentationarchi.printOrder" name="Print Order..."
             description="Set the order in which the documentation export describes the elements of the view"/>
       <command id="io.github.p3chys.documentationarchi.addAsset" name="Add Asset..."
@@ -13,11 +13,11 @@
       <command id="io.github.p3chys.documentationarchi.checkDocumentation" name="Check Documentation..."
             description="List what is missing or wrong in the documentation of the model, without exporting"/>
       <command id="io.github.p3chys.documentationarchi.keywordStyles" name="Documentation Settings..."
-            description="The settings of the documentation export: Jira address, language, layout, formatting and keywords"/>
+            description="The settings of the documentation export: Jira address, language, layout, formatting, keywords and the Confluence connection"/>
       <command id="io.github.p3chys.documentationarchi.userGuide" name="Documentation User Guide"
             description="Open the user guide of the documentation export in the web browser"/>
       <command id="io.github.p3chys.documentationarchi.describeHere" name="Describe Here"
-            description="Describe the selected elements on this view's page of the documentation export"/>
+            description="Describe the selected elements on this view's page of the documentation export; on elements already described here, takes that back"/>
       <command id="io.github.p3chys.documentationarchi.insertReference" name="Insert Reference..."
             description="Refer to another element or view in the description, by its current name"/>
    </extension>
@@ -231,7 +231,7 @@
 
    <extension point="com.archimatetool.commandline.commandlineProvider">
       <commandlineProvider class="io.github.p3chys.documentationarchi.ui.ExportCommandLine"
-            description="Export the current model as HTML, PDF and Confluence pages"
+            description="Export the current model as HTML pages, a PDF, Confluence pages or Markdown pages"
             id="io.github.p3chys.documentationarchi.commandlineProvider" name="Documentation Export"/>
    </extension>
 </plugin>

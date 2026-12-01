@@ -609,7 +609,7 @@ Names and values with spaces are quoted. A mistake is reported with the file and
 is a folder or view that does not exist, when the export runs.
 
 In Archi, the export dialog has a **Profile** list ("(none)" first). Choosing one fills in and locks what the profile
-sets. The context menu of the model has **Export Profile**, with one entry per profile; it runs the profile without
+sets. The context menu of the model has **Documentation > Export with Profile**, with one entry per profile; it runs the profile without
 the dialog (what the profile does not set comes from the last export dialog), and replaces the files in the folder.
 On the command line: `--documentation.profile <name>`; `--documentation.folder` is then optional when the profile has
 `output=`, and any option given explicitly overrides the profile's setting.

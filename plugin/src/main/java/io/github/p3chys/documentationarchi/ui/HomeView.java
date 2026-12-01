@@ -1,5 +1,6 @@
 package io.github.p3chys.documentationarchi.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -13,6 +14,8 @@ import com.archimatetool.model.IArchimateElement;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IArchimatePackage;
 import com.archimatetool.model.IDiagramModel;
+import com.archimatetool.model.IDiagramModelArchimateObject;
+import com.archimatetool.model.IJunction;
 import com.archimatetool.model.IProperty;
 
 /**
@@ -24,6 +27,53 @@ final class HomeView {
     private HomeView() {
     }
 
+    /** The selected elements and the one view they were selected in. */
+    static final class Target {
+
+        final IDiagramModel view;
+        final List<IArchimateElement> elements;
+
+        private Target(IDiagramModel view, List<IArchimateElement> elements) {
+            this.view = view;
+            this.elements = elements;
+        }
+
+        /** @return null unless the selection holds elements, all in the same view */
+        static Target of(List<Object> selected) {
+            IDiagramModel view = null;
+            List<IArchimateElement> elements = new ArrayList<>();
+            for (Object o : selected) {
+                if (o instanceof IDiagramModelArchimateObject) {
+                    IArchimateElement element = ((IDiagramModelArchimateObject) o).getArchimateElement();
+                    IDiagramModel on = ((IDiagramModelArchimateObject) o).getDiagramModel();
+                    if (view != null && on != view) {
+                        return null;
+                    }
+                    view = on;
+                    if (!(element instanceof IJunction) && !ModelReader.isPrintOrder(element)
+                            && !elements.contains(element)) {
+                        elements.add(element);
+                    }
+                }
+            }
+            return view == null || elements.isEmpty() ? null : new Target(view, elements);
+        }
+
+        /** Whether the elements are described here already, so that running it takes that back. */
+        boolean describedHere() {
+            return HomeView.describedHere(view, elements);
+        }
+
+        String label() {
+            return describedHere() ? "Stop Describing Here" : "Describe Here";
+        }
+    }
+
+    /** Whether the view is the home of all the elements already, so that "Describe Here" would take it back. */
+    static boolean describedHere(IDiagramModel view, List<IArchimateElement> elements) {
+        return !elements.isEmpty() && elements.stream().allMatch(e -> view.getId().equals(ModelReader.home(e)));
+    }
+
     /**
      * Makes the view the home of the elements; when it is the home of all of them already, takes it away again.
      *
@@ -33,7 +83,7 @@ final class HomeView {
         if (elements.isEmpty()) {
             return null;
         }
-        boolean clear = elements.stream().allMatch(e -> view.getId().equals(ModelReader.home(e)));
+        boolean clear = describedHere(view, elements);
         CompoundCommand command = new CompoundCommand(clear ? "Describe Elsewhere" : "Describe Here");
         for (IArchimateElement element : elements) {
             List<IProperty> homes = element.getProperties().stream().filter(p -> ModelReader.HOME.equals(p.getKey()))

@@ -102,7 +102,7 @@ on, and its relationships to elements outside the view, grouped by type.
   work in all three formats.
 - To choose the page yourself, select the elements in a view, right-click and choose **Documentation > Describe Here**: the export
   then describes them on that view's page whenever the view is part of the export (otherwise on the first page, as
-  usual). **Describe Here** on elements already described there takes it back, and **Undo** does too. It is kept in
+  usual). On elements already described there it reads **Stop Describing Here** and takes it back; **Undo** does too. It is kept in
   the model as a `doc:home` property of the element (the view's id), which the export never shows.
 - With more than one page there is an overview page listing all of them. The model's purpose and properties go there.
   An export of the whole model or of a folder lists the views under their folders (below *Views*) as headings, with

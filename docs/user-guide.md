@@ -132,7 +132,7 @@ the selection, in four groups:
 | | Print Order... | ✓ | ✓ | – | one view (tree), or objects of the view (editor) |
 | Descriptions | Add Asset... | ✓ | ✓ | ✓ | exactly one element, relationship, view, note or the model |
 | | Insert Reference... | ✓ | ✓ | ✓ | exactly one element, relationship, view, note or the model |
-| | Describe Here | – | ✓ | – | the selection holds elements |
+| | Describe Here / Stop Describing Here | – | ✓ | – | the selection holds elements; *Stop* when all are described on this view |
 | Help | Settings... | ✓ | ✓ | ✓ | always: opens **Preferences > Documentation Export** |
 | | User Guide | ✓ | ✓ | ✓ | always: opens this guide in the web browser |
 
@@ -326,8 +326,8 @@ relationships to elements outside the view, grouped by type.
   [work package export](#export-a-work-package) is the exception: it links within itself first.
 - **Describe Here** chooses that page yourself: select elements in a view, right-click, **Describe Here**. Whenever
   that view is part of an export, the elements are described on its page; when it isn't, the first page that shows
-  them describes them as usual. **Describe Here** again on elements already described there takes it back;
-  **Edit > Undo** works too. It is kept in the model as a `doc:home` property of the element holding the view's id,
+  them describes them as usual. On elements already described there the menu shows **Stop Describing Here**
+  instead, which takes it back; **Edit > Undo** works too. It is kept in the model as a `doc:home` property of the element holding the view's id,
   which never appears among the element's properties in the export.
 - Elements are described in alphabetical order unless the view has a [print order](#7-print-order).
 - **Groups:** elements that sit in a visual group of the view (Archi's *Group*, not the ArchiMate Grouping) are listed

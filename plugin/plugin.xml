@@ -147,9 +147,10 @@
             <command commandId="io.github.p3chys.documentationarchi.insertReference">
                <visibleWhen><reference definitionId="io.github.p3chys.documentationarchi.assetTarget"/></visibleWhen>
             </command>
-            <command commandId="io.github.p3chys.documentationarchi.describeHere">
+            <!-- "Stop Describing Here" when the elements are described on this view already -->
+            <dynamic id="io.github.p3chys.documentationarchi.describeHereMenu" class="io.github.p3chys.documentationarchi.ui.DescribeHereMenu">
                <visibleWhen><reference definitionId="io.github.p3chys.documentationarchi.elements"/></visibleWhen>
-            </command>
+            </dynamic>
             <separator name="help" visible="true"/>
             <command commandId="io.github.p3chys.documentationarchi.keywordStyles" label="Settings..."/>
             <command commandId="io.github.p3chys.documentationarchi.userGuide" label="User Guide"/>

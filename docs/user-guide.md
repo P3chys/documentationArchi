@@ -1153,7 +1153,6 @@ Missing assets are logged as errors, and with `--documentation.strict` they fail
 | The menu entries don't appear | Restart Archi after installing. Check **Help > Manage Plug-ins...** lists documentationArchi. On Windows, don't start Archi from PowerShell 7 from the Microsoft Store (see [Installation](#2-installation)). |
 | *Save the model first: its assets are kept in the Assets folder next to the model file.* | **Add Asset...** needs the model saved to a file. Save it and try again. |
 | *The work package ... changes no elements yet.* | Link elements to it in **Work Packages...** first (select the elements, then open it). |
-| *Select the elements a work package changes (work packages themselves can't be linked).* | Select ordinary elements, not work packages. |
 | *The selection spans several models.* | Select objects of one model only. |
 | *The view shows no elements to order.* | The view holds only notes, groups or references; there is nothing for the print order. |
 | A picture shows as *[missing asset: name]* in red | The file isn't in `Assets`, the name matches several files (use its path), or it links outside `Assets`. The export's final message lists each case. |

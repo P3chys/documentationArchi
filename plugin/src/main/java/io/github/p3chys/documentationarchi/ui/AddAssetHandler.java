@@ -2,6 +2,7 @@ package io.github.p3chys.documentationarchi.ui;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,8 +57,14 @@ public class AddAssetHandler extends AbstractHandler {
         Path assets;
         try {
             assets = AssetLinks.assetsFolder(modelFolder, ProjectRules.resolve(model, null, Prefs::rules).assetsFolder());
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException e) {
             MessageDialog.openError(shell, TITLE, "Cannot read " + modelFolder + ": " + e.getMessage());
+            return null;
+        } catch (InvalidPathException e) {
+            MessageDialog.openError(shell, TITLE, "The assets folder of the settings is not a valid path: " + e.getMessage());
+            return null;
+        } catch (IllegalArgumentException e) { // unusable formatting rules: the message says which file and line
+            MessageDialog.openError(shell, TITLE, e.getMessage());
             return null;
         }
 

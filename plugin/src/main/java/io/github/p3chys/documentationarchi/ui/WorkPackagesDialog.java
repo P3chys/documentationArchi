@@ -178,7 +178,8 @@ final class WorkPackagesDialog extends TitleAreaDialog {
 
         fill(List.of());
         if (WorkPackages.of(model).isEmpty()) {
-            setMessage("The model has no work packages yet. Type a Jira ticket under \"New work package\" and press Add.");
+            setMessage("The model has no work packages yet. Type a Jira ticket under \"New work package\" and press "
+                    + (linkMode() ? "Add and Link." : "Add."));
             name.setFocus();
         }
         return area;

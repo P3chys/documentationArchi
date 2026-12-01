@@ -228,8 +228,8 @@ final class ModelReader {
             workPackages.forEach(wp -> selection.elements.addAll(WorkPackages.elements(wp)));
             if (selection.elements.isEmpty()) {
                 throw new IllegalArgumentException((workPackages.size() == 1 ? "The work package " + selection.title()
-                        + " changes" : "The work packages change") + " no elements yet. Link elements to it with "
-                        + "\"Link to Work Package...\".");
+                        + " changes" : "The work packages change") + " no elements yet. Link elements to "
+                        + (workPackages.size() == 1 ? "it" : "them") + " with Documentation > Work Packages...");
             }
             return selection;
         }

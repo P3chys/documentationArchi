@@ -82,6 +82,18 @@ class PreviewTest {
     }
 
     @Test
+    void assetInAFolderWithAnAmpersandIsEscapedInItsLink() throws Exception {
+        Path folder = Files.createDirectories(model.resolve("R&D/Assets"));
+        Files.write(folder.resolve("SLA.pdf"), new byte[] { 2 });
+        DocPage page = new DocPage("v", "View");
+        page.documentation = "[[asset:SLA.pdf]]";
+        doc = new Doc("Model", List.of(page), Assets.in(model.resolve("R&D")));
+
+        assertThat(Preview.page(doc, page, KeywordRules.defaults(), null, used)).contains("/R&amp;D/Assets/SLA.pdf\"")
+                .doesNotContain("R&D");
+    }
+
+    @Test
     void elementIsItsDescriptionNamingThePageItIsOn() {
         String html = Preview.elements(doc, List.of("e2"), KeywordRules.defaults(), used);
 

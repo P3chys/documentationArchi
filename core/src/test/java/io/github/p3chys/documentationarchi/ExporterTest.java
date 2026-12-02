@@ -181,6 +181,23 @@ class ExporterTest {
     }
 
     @Test
+    void namesWindowsKeepsForDevicesAreNoFileNames() {
+        // con.html is the console on Windows 10, whatever the extension
+        assertThat(List.of("CON", "Nul", "aux", "PRN", "COM1", "lpt9", "con con")).extracting(Doc::slug)
+                .containsExactly("con-page", "nul-page", "aux-page", "prn-page", "com1-page", "lpt9-page", "con-con");
+    }
+
+    @Test
+    void longConfluenceTitleIsCutBetweenCharactersNotInsideOne() throws Exception {
+        doc = new Doc("M", List.of(new DocPage("r", "M"), new DocPage("a", "x".repeat(239) + "😀 and more")));
+
+        export(Format.CONFLUENCE);
+
+        assertThat(Files.readString(folder.resolve("confluence/manifest.json")))
+                .contains("\"title\": \"" + "x".repeat(239) + "\"");
+    }
+
+    @Test
     void pdfHasAllPagesWithUnicodeTextAndInternalLinks() throws Exception {
         export(Format.PDF);
 

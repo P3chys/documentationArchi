@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.xml.XMLConstants;
@@ -27,8 +28,11 @@ final class Markdown {
     private static final Set<String> BLOCKS = Set.of("p", "div", "aside", "ul", "ol", "table", "pre", "hr", "h1", "h2",
             "h3", "h4", "h5", "h6", "blockquote");
     private static final Pattern SPACES = Pattern.compile("[ \\t\\r\\n]+");
-    /** What would start a heading, a list, a quote or a numbered item at the start of a paragraph. */
-    private static final Pattern BLOCK_START = Pattern.compile("^(#|[-+>]\\s|\\d+[.)]\\s)");
+    /** What would start a heading, a list, a quote, a rule or a fence at the start of a paragraph. */
+    private static final Pattern BLOCK_START = Pattern.compile("^(#|[-+>](\\s|$)|-{3,}|~{3,})");
+    private static final Pattern ENTITY = Pattern.compile("&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});");
+    /** The number of a numbered item at the start of a paragraph. */
+    private static final Pattern NUMBER_START = Pattern.compile("^\\d+(?=[.)](\\s|$))");
 
     private Markdown() {
     }
@@ -53,12 +57,21 @@ final class Markdown {
     private static String blocks(Node parent) {
         List<String> out = new ArrayList<>();
         StringBuilder inline = new StringBuilder();
+        // a list right after one of its kind marks its items the other way, or Markdown would make the two one list
+        String before = null;
+        boolean other = false;
         for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (n instanceof Element && BLOCKS.contains(name(n))) {
+                int written = out.size();
                 paragraph(inline, out);
-                String block = block((Element) n);
+                before = out.size() > written ? null : before;
+                String name = name(n);
+                boolean list = name.equals("ul") || name.equals("ol");
+                other = list && name.equals(before) && !other;
+                String block = list ? list((Element) n, name.equals("ol"), other) : block((Element) n);
                 if (!block.isBlank()) {
                     out.add(block);
+                    before = list ? name : null;
                 }
             } else {
                 inline.append(inline(n));
@@ -78,6 +91,10 @@ final class Markdown {
 
     /** A paragraph that would start a heading, a list or a quote, escaped so that it stays a paragraph. */
     private static String lead(String text) {
+        Matcher number = NUMBER_START.matcher(text);
+        if (number.find()) { // a digit can't be escaped, "\1." would show its backslash: the . or ) after it can
+            return number.group() + "\\" + text.substring(number.end());
+        }
         return BLOCK_START.matcher(text).find() ? "\\" + text : text;
     }
 
@@ -105,7 +122,7 @@ final class Markdown {
             }
             case "ul":
             case "ol":
-                return list(e, name.equals("ol"));
+                return list(e, name.equals("ol"), false);
             case "table":
                 return table(e);
             case "pre":
@@ -121,14 +138,15 @@ final class Markdown {
         return body.isBlank() ? "" : "> " + body.replace("\n", "\n> ").replace("\n> \n", "\n>\n");
     }
 
-    private static String list(Element list, boolean ordered) {
+    /** @param other marked with {@code )} or {@code *} instead of {@code .} or {@code -} */
+    private static String list(Element list, boolean ordered, boolean other) {
         List<String> items = new ArrayList<>();
-        int number = 1;
+        int number = list.getAttribute("start").matches("\\d{1,9}") ? Integer.parseInt(list.getAttribute("start")) : 1;
         for (Node n = list.getFirstChild(); n != null; n = n.getNextSibling()) {
             if (!(n instanceof Element) || !name(n).equals("li")) {
                 continue;
             }
-            String marker = ordered ? number++ + ". " : "- ";
+            String marker = ordered ? number++ + (other ? ") " : ". ") : other ? "* " : "- ";
             String indent = " ".repeat(marker.length());
             String body = blocks(n);
             items.add(marker + body.replace("\n", "\n" + indent).replaceAll("\n +\n", "\n\n"));
@@ -268,13 +286,17 @@ final class Markdown {
         return href.matches(".*[\\s()<>].*") ? "<" + href.replace("<", "%3C").replace(">", "%3E") + ">" : href;
     }
 
-    /** Text with what Markdown would read as markup escaped; a "<" only where it could start an HTML tag. */
+    /**
+     * Text with what Markdown would read as markup escaped; a "<" only where it could start an HTML tag, a "&" only
+     * where it starts an entity such as &amp;nbsp; written in the text.
+     */
     private static String escape(String text) {
         StringBuilder s = new StringBuilder(text.length());
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             char next = i + 1 < text.length() ? text.charAt(i + 1) : ' ';
-            if ("\\`*_[]".indexOf(c) >= 0 || c == '<' && (Character.isLetter(next) || "/!?".indexOf(next) >= 0)) {
+            if ("\\`*_[]".indexOf(c) >= 0 || c == '<' && (Character.isLetter(next) || "/!?".indexOf(next) >= 0)
+                    || c == '&' && ENTITY.matcher(text).region(i, text.length()).lookingAt()) {
                 s.append('\\');
             }
             s.append(c);

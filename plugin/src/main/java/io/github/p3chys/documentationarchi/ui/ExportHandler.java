@@ -219,7 +219,7 @@ public class ExportHandler extends AbstractHandler {
                 } catch (IOException | RuntimeException e) {
                     Activator.log("Export failed", e);
                     display.asyncExec(() -> MessageDialog.openError(display.getActiveShell(), "Export Documentation",
-                            "The export failed: " + e));
+                            "The export failed. " + Problems.describe(e)));
                     return Status.CANCEL_STATUS;
                 }
             }
@@ -419,7 +419,7 @@ public class ExportHandler extends AbstractHandler {
                     : "The upload was cancelled; the pages uploaded before stay in Confluence.";
         } catch (IOException | RuntimeException e) {
             Activator.log("The upload to Confluence failed", e);
-            upload.error = e.getMessage() != null ? e.getMessage() : e.toString();
+            upload.error = Problems.describe(e);
         }
         return upload;
     }

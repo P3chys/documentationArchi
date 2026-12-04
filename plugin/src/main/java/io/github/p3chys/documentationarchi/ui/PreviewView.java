@@ -17,6 +17,10 @@ import java.util.stream.Collectors;
 import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.gef.EditPart;
+import org.eclipse.jface.action.Action;
+import org.eclipse.jface.action.IAction;
+import org.eclipse.jface.action.IToolBarManager;
+import org.eclipse.jface.resource.ResourceLocator;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.swt.SWT;
@@ -31,13 +35,17 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.ui.IMemento;
 import org.eclipse.ui.IPartListener2;
 import org.eclipse.ui.ISelectionListener;
 import org.eclipse.ui.IWorkbenchPart;
+import org.eclipse.ui.IViewSite;
 import org.eclipse.ui.IWorkbenchPartReference;
+import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.part.ViewPart;
 
 import com.archimatetool.editor.model.IEditorModelManager;
+import com.archimatetool.editor.ui.IArchiImages;
 import com.archimatetool.model.IArchimateModel;
 import com.archimatetool.model.IDiagramModel;
 import com.archimatetool.model.util.ArchimateModelUtils;
@@ -52,13 +60,15 @@ import io.github.p3chys.documentationarchi.text.KeywordRules;
  * "Documentation Preview": the selected element, relationship or view as the HTML export shows it, read and rendered
  * the same way, kept up to date while the model changes. It only reads: the model is never changed and no export is
  * noted for the model tree marks. The page goes through a file, which every browser SWT uses can show at any size
- * and with the model's assets, and scripts stay off.
+ * and with the model's assets, and scripts stay off. Its toolbar refreshes it and turns following the selection off,
+ * which keeps it on what it shows while you select elsewhere; it still follows changes of what it shows.
  */
 public final class PreviewView extends ViewPart {
 
     public static final String ID = "io.github.p3chys.documentationarchi.preview";
     /** How long the model must stay unchanged before the preview follows: typing a description is many changes. */
     private static final int DELAY = 500;
+    private static final String FOLLOWING = "following";
 
     private Browser browser;
     private EObject target;
@@ -74,11 +84,13 @@ public final class PreviewView extends ViewPart {
     private Control focus;
     /** The real files of the assets the page shows or links to: the only files a click opens. */
     private Set<Path> assets = Set.of();
+    /** Whether it shows what is selected elsewhere; when not, only "Show in Preview" and its links change it. */
+    private boolean following = true;
     private final PictureCache pictures = new PictureCache(ViewImages::render);
     private final Runnable refresh = this::refresh;
 
     private final ISelectionListener selections = (part, selection) -> {
-        if (part != this) {
+        if (part != this && following) {
             select(selection);
         }
     };
@@ -93,6 +105,19 @@ public final class PreviewView extends ViewPart {
             }
         }
     };
+
+    @Override
+    public void init(IViewSite site, IMemento memento) throws PartInitException {
+        super.init(site, memento);
+        Boolean saved = memento == null ? null : memento.getBoolean(FOLLOWING);
+        following = saved == null || saved;
+    }
+
+    @Override
+    public void saveState(IMemento memento) {
+        super.saveState(memento);
+        memento.putBoolean(FOLLOWING, following);
+    }
 
     @Override
     public void createPartControl(Composite parent) {
@@ -116,6 +141,7 @@ public final class PreviewView extends ViewPart {
                 keepFocus();
             }
         });
+        toolbar(getViewSite().getActionBars().getToolBarManager());
         getSite().getPage().addPostSelectionListener(selections);
         getSite().getPage().addPartListener(visibility);
         IEditorModelManager.INSTANCE.addPropertyChangeListener(changes);
@@ -123,6 +149,35 @@ public final class PreviewView extends ViewPart {
         if (target == null) {
             refresh();
         }
+    }
+
+    private void toolbar(IToolBarManager toolbar) {
+        Action follow = new Action("Follow Selection", IAction.AS_CHECK_BOX) {
+            @Override
+            public void run() {
+                following = isChecked();
+                if (following) {
+                    select(getSite().getPage().getSelection());
+                }
+            }
+        };
+        follow.setToolTipText("Show what is selected in the model tree or a view; off, the preview stays on what it "
+                + "shows (Show in Preview and its links still change it)");
+        follow.setImageDescriptor(IArchiImages.ImageFactory.getImageDescriptor(IArchiImages.ICON_LINKED));
+        follow.setChecked(following);
+        Action again = new Action("Refresh") {
+            @Override
+            public void run() {
+                pictures.clear(); // the pictures too, in case a view's picture missed a change
+                Display.getDefault().timerExec(-1, refresh);
+                refresh();
+            }
+        };
+        again.setToolTipText("Read and show it again, with the pictures redrawn and the formatting rules read anew");
+        ResourceLocator.imageDescriptorFromBundle("org.eclipse.ui.browser", "icons/elcl16/nav_refresh.png")
+                .ifPresent(again::setImageDescriptor);
+        toolbar.add(again);
+        toolbar.add(follow);
     }
 
     @Override
@@ -210,7 +265,7 @@ public final class PreviewView extends ViewPart {
             html = Preview.message(e.getMessage());
         } catch (IOException | RuntimeException e) {
             Activator.log("The documentation preview failed", e);
-            html = Preview.message("The preview failed: " + e);
+            html = Preview.message("The preview failed. " + Problems.describe(e));
         }
         try {
             load(html);

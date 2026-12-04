@@ -16,10 +16,13 @@ public final class Doc {
 
     /** Where a link leads: a page, and an anchor on it for elements. */
     public static final class Location {
+        /** The view or element it leads to; the anchor of a copy says more than the id, see {@link Entry#anchor()}. */
+        public final String id;
         public final DocPage page;
         public final String anchor;
 
-        Location(DocPage page, String anchor) {
+        Location(String id, DocPage page, String anchor) {
+            this.id = id;
             this.page = page;
             this.anchor = anchor;
         }
@@ -89,17 +92,17 @@ public final class Doc {
             page.slug = slugs.isEmpty() ? "index" : unique(slug(page.title), slugs);
             slugs.add(page.slug);
             assets.reserve(page.slug + ".png"); // the picture of the view, next to the assets in the export
-            locations.put(page.id, new Location(page, null));
+            locations.put(page.id, new Location(page.id, page, null));
             names.put(page.id, page.title);
             for (Entry entry : page.described()) {
-                locations.put(entry.id, new Location(page, entry.anchor()));
+                locations.put(entry.id, new Location(entry.id, page, entry.anchor()));
                 names.put(entry.id, entry.name);
             }
         }
         for (DocPage page : pages) { // an element shown only in part leads to the first page that shows it
             for (Entry entry : page.entries) {
                 entry.on = entry.form == Entry.Form.FULL ? null : page.slug;
-                locations.putIfAbsent(entry.id, new Location(page, entry.anchor()));
+                locations.putIfAbsent(entry.id, new Location(entry.id, page, entry.anchor()));
                 names.putIfAbsent(entry.id, entry.name);
             }
         }
@@ -150,7 +153,7 @@ public final class Doc {
     public Location locate(String id, DocPage from) {
         for (Entry entry : from.entries) {
             if (entry.id.equals(id)) {
-                return new Location(from, entry.anchor());
+                return new Location(entry.id, from, entry.anchor());
             }
         }
         return locations.get(id);
@@ -207,7 +210,8 @@ public final class Doc {
         String ascii = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         slug = slug.length() > 60 ? slug.substring(0, 60).replaceAll("-$", "") : slug;
-        return slug.isEmpty() ? "page" : slug;
+        // Windows keeps these names for devices, with any extension
+        return slug.isEmpty() ? "page" : slug.matches("con|prn|aux|nul|com\\d|lpt\\d") ? slug + "-page" : slug;
     }
 
     private static String unique(String slug, Set<String> taken) {

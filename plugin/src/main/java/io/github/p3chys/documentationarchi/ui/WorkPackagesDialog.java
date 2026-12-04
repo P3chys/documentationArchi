@@ -137,7 +137,7 @@ final class WorkPackagesDialog extends TitleAreaDialog {
 
         new Label(c, SWT.NONE).setText("&New work package:");
         name = new Text(c, SWT.BORDER);
-        name.setMessage("Jira ticket, e.g. RBWDP-20025");
+        name.setMessage("Jira ticket, e.g. " + Prefs.ticketExample());
         GridDataFactory.fillDefaults().grab(true, false).applyTo(name);
         name.addListener(SWT.Modify, e -> validate());
         name.addListener(SWT.Traverse, e -> {
@@ -162,7 +162,7 @@ final class WorkPackagesDialog extends TitleAreaDialog {
             WorkPackages.KINDS.forEach(kinds::add);
             kinds.select(0);
             kinds.setToolTipText("Names the links to the ticked work packages, and shows in the documentation next to "
-                    + "the ticket: RBWDP-20025 (new). Choosing one renames the links already ticked.");
+                    + "the ticket: " + Prefs.ticketExample() + " (new). Choosing one renames the links already ticked.");
             kinds.addListener(SWT.Selection, e -> kindChosen());
             GridDataFactory.fillDefaults().span(2, 1).applyTo(kinds);
         }
@@ -178,7 +178,8 @@ final class WorkPackagesDialog extends TitleAreaDialog {
 
         fill(List.of());
         if (WorkPackages.of(model).isEmpty()) {
-            setMessage("The model has no work packages yet. Type a Jira ticket under \"New work package\" and press Add.");
+            setMessage("The model has no work packages yet. Type a Jira ticket under \"New work package\" and press "
+                    + (linkMode() ? "Add and Link." : "Add."));
             name.setFocus();
         }
         return area;
@@ -272,7 +273,8 @@ final class WorkPackagesDialog extends TitleAreaDialog {
     private void validate() {
         String text = name.getText().strip();
         boolean valid = text.isEmpty() || WorkPackages.validName(text);
-        setErrorMessage(valid ? null : "A work package is named after its Jira ticket: the key first, such as RBWDP-20025.");
+        setErrorMessage(valid ? null : "A work package is named after its Jira ticket: the key first, such as "
+                + Prefs.ticketExample() + ".");
         add.setEnabled(!text.isEmpty() && valid);
     }
 

@@ -88,7 +88,7 @@ final class HtmlDialect implements Dialect {
     private String href(Doc.Location to, DocPage from) {
         String href;
         if (preview != null) {
-            href = Preview.REF + (to.anchor != null ? to.anchor.substring(Preview.ENTRY.length()) : to.page.id);
+            href = Preview.REF + to.id;
         } else if (singleDocument) {
             href = "#" + (to.anchor != null ? to.anchor : pageId(to.page));
         } else {
@@ -281,7 +281,8 @@ final class HtmlDialect implements Dialect {
             return "<img class=\"asset\" src=\"data:" + asset.mimeType() + ";base64," + base64(asset) + "\"" + width(fitted)
                     + " alt=\"" + label + "\"/>";
         }
-        String href = preview != null ? asset.file.toUri().toString()
+        // a file address keeps & and ' as they are, such as of a folder R&D
+        String href = preview != null ? Xml.escape(asset.file.toUri().toString())
                 : inlined(asset) ? "data:" + asset.mimeType() + ";base64," + base64(asset) : "assets/" + encode(asset.name);
         if (singleDocument || !asset.image()) {
             return "<a class=\"asset\" href=\"" + href + "\">" + label + "</a>";

@@ -69,6 +69,48 @@ class PreviewTest {
     }
 
     @Test
+    void linkToACopyOfAnElementLeadsToTheElementsId() {
+        Entry copy = new Entry("e1", "Client", "Business Actor", "", List.of(), List.of(), List.of());
+        copy.form = Entry.Form.COPY;
+        DocPage other = new DocPage("v2", "Back office");
+        other.entries.add(copy);
+        other.contents.add(new Link("e1", "Client"));
+        doc = new Doc("Model", List.of(view, other));
+
+        assertThat(Preview.page(doc, other, KeywordRules.defaults(), null, used))
+                .contains("<h3 id=\"e-e1-back-office\">").contains("<a href=\"#ref-e1\">Client</a>");
+    }
+
+    @Test
+    void assetInAFolderWithAnAmpersandIsEscapedInItsLink() throws Exception {
+        Path folder = Files.createDirectories(model.resolve("R&D/Assets"));
+        Files.write(folder.resolve("SLA.pdf"), new byte[] { 2 });
+        DocPage page = new DocPage("v", "View");
+        page.documentation = "[[asset:SLA.pdf]]";
+        doc = new Doc("Model", List.of(page), Assets.in(model.resolve("R&D")));
+
+        assertThat(Preview.page(doc, page, KeywordRules.defaults(), null, used)).contains("/R&amp;D/Assets/SLA.pdf\"")
+                .doesNotContain("R&D");
+    }
+
+    @Test
+    void titleLinksToItsTicketAsOnTheExportedPage() {
+        view.titleUrl = "https://jira.example.com/browse/WP-1";
+
+        assertThat(Preview.page(doc, view, KeywordRules.defaults(), null, used))
+                .contains("<h1><a href=\"https://jira.example.com/browse/WP-1\">Sales</a></h1>");
+    }
+
+    @Test
+    void hafLookAppliesToThePreviewAsToTheExportedPage() {
+        KeywordRules haf = KeywordRules.parse("type style haf");
+
+        assertThat(Preview.page(doc, view, haf, null, used)).contains("<body class=\"haf\"><main><h1>");
+        assertThat(Preview.elements(doc, List.of("e2"), haf, used)).contains("<body class=\"haf\"><main>");
+        assertThat(Preview.page(doc, view, KeywordRules.defaults(), null, used)).contains("<body><main><h1>");
+    }
+
+    @Test
     void elementIsItsDescriptionNamingThePageItIsOn() {
         String html = Preview.elements(doc, List.of("e2"), KeywordRules.defaults(), used);
 

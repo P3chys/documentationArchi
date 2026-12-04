@@ -12,7 +12,7 @@ import org.eclipse.ui.actions.CompoundContributionItem;
 
 import io.github.p3chys.documentationarchi.text.ExportProfile;
 
-/** "Export Profile" in the context menu of a model: one entry per profile of the model's rules, run without the dialog. */
+/** "Export with Profile" in the context menu of a model: one entry per profile of the model's rules, run without the dialog. */
 public class ExportProfileMenu extends CompoundContributionItem {
 
     @Override
@@ -28,7 +28,7 @@ public class ExportProfileMenu extends CompoundContributionItem {
         if (profiles.isEmpty()) {
             return new IContributionItem[0];
         }
-        MenuManager menu = new MenuManager("Export Profile");
+        MenuManager menu = new MenuManager("Export with Profile");
         for (ExportProfile profile : profiles) {
             Action action = new Action(profile.name) {
                 @Override

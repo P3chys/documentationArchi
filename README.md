@@ -102,7 +102,7 @@ on, and its relationships to elements outside the view, grouped by type.
   work in all three formats.
 - To choose the page yourself, select the elements in a view, right-click and choose **Documentation > Describe Here**: the export
   then describes them on that view's page whenever the view is part of the export (otherwise on the first page, as
-  usual). **Describe Here** on elements already described there takes it back, and **Undo** does too. It is kept in
+  usual). On elements already described there it reads **Stop Describing Here** and takes it back; **Undo** does too. It is kept in
   the model as a `doc:home` property of the element (the view's id), which the export never shows.
 - With more than one page there is an overview page listing all of them. The model's purpose and properties go there.
   An export of the whole model or of a folder lists the views under their folders (below *Views*) as headings, with
@@ -357,8 +357,8 @@ package and its elements are up to date again. A view counts as changed when any
 element on it is renamed, since its picture changes. PrintOrder and its links never get a mark.
 
 The plugin remembers what each export showed in Archi's own settings folder (per model, per computer), not in the
-model, so exporting doesn't change the model. To hide the marks, untick **Mark in the model tree what no export shows
-yet** in **Preferences > Documentation Export**.
+model, so exporting doesn't change the model. To hide the marks, untick **Mark what no export shows yet** (group *Models tree*)
+in **Preferences > Documentation Export > General**.
 
 ### Publishing: what the readers have
 
@@ -609,7 +609,7 @@ Names and values with spaces are quoted. A mistake is reported with the file and
 is a folder or view that does not exist, when the export runs.
 
 In Archi, the export dialog has a **Profile** list ("(none)" first). Choosing one fills in and locks what the profile
-sets. The context menu of the model has **Export Profile**, with one entry per profile; it runs the profile without
+sets. The context menu of the model has **Documentation > Export with Profile**, with one entry per profile; it runs the profile without
 the dialog (what the profile does not set comes from the last export dialog), and replaces the files in the folder.
 On the command line: `--documentation.profile <name>`; `--documentation.folder` is then optional when the profile has
 `output=`, and any option given explicitly overrides the profile's setting.
@@ -676,7 +676,7 @@ This exports the whole model; formats default to HTML, PDF and Confluence (add `
 
 Views, folders and elements can be combined; work packages are a run of their own. A name that matches nothing (or a
 view or element name that matches several) is an error that lists what was not found. Without `--documentation.folder`
-(and no `output=` in the profile) the export goes to the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder;
+(and no `output=` in the profile) the export goes to the environment variable `HAF_OUT_DIR` (another with `--documentation.folder-variable NAME`), else a new folder `documentation-...` in the temporary folder;
 the log says which. A failing run prints its message and exits with code 1 without any error dialog, with or without
 Archi's `--abortOnException`; so does a run whose output folder lacks what the formats promise (`html/index.html`, the
 PDF, `confluence/manifest.json`, `markdown/index.md`). The model's `documentation.rules` file is used automatically; an invalid one fails

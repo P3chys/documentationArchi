@@ -41,6 +41,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Spinner;
 import org.eclipse.swt.widgets.TabFolder;
 import org.eclipse.swt.widgets.TabItem;
 import org.eclipse.swt.widgets.Table;
@@ -87,6 +88,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
     private Button showWorkPackages;
     private Label projectLine;
     private Text jira;
+    private Text ticketExample;
+    private Spinner autosave;
     private Combo language;
     private Combo typeStyle;
     private Combo workPackage;
@@ -105,6 +108,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
     private Text confluenceUser;
     private Text confluencePassword;
     private Label confluenceTarget;
+    /** What is wrong in the General tab, null if nothing. */
+    private String generalProblem;
     /** True while the General tab is filled from the rules, which is no change by the user. */
     private boolean showing;
     /** False until the list is changed: saved rules that could not be loaded are not overwritten by an empty list. */
@@ -142,8 +147,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         GridDataFactory.fillDefaults().grab(true, false).hint(420, SWT.DEFAULT).applyTo(projectLine);
         showProjectRules();
         Button text = button(c, "Edit All as &Text...", this::editAsText);
-        text.setToolTipText("Every setting of both tabs as rule lines, with the ones no tab shows (profiles, catalogs, "
-                + "fixed texts, page sections...)");
+        text.setToolTipText("Every setting of the General and Formatting tabs as rule lines, with the ones no tab shows "
+                + "(profiles, catalogs, fixed texts, page sections...)");
         Button project = button(c, "Save as &Project Rules...", this::saveAsProjectRules);
         project.setToolTipText("Write these settings next to a model's file (" + ProjectRules.NAME + "), so everyone "
                 + "exporting that model gets the same documentation");
@@ -153,6 +158,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout.setEnabled(marks.getSelection());
         showViews.setSelection(Prefs.showViews());
         showWorkPackages.setSelection(Prefs.showWorkPackages());
+        ticketExample.setText(Prefs.ticketExample().equals(Prefs.DEFAULT_TICKET_EXAMPLE) ? "" : Prefs.ticketExample());
         try {
             load(KeywordRules.parse(Prefs.keywords()));
         } catch (IllegalArgumentException e) {
@@ -171,8 +177,12 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
 
         Group links = group(c, "Links");
         jira = field(links, "&Jira address:", "https://jira.example.com/browse/",
-                "Work packages named after a ticket (RBWDP-20025) link to this address with the ticket key after it. "
-                + "Empty: they do not link.");
+                "Work packages named after a ticket (" + Prefs.ticketExample() + ") link to this address with the "
+                + "ticket key after it. Empty: they do not link.");
+        ticketExample = plainField(links, "E&xample ticket:", Prefs.DEFAULT_TICKET_EXAMPLE, SWT.NONE);
+        ticketExample.setToolTipText("A ticket key of your Jira, shown as the example of a work package's name in the "
+                + "dialogs. Empty: " + Prefs.DEFAULT_TICKET_EXAMPLE);
+        ticketExample.addListener(SWT.Modify, e -> updateValid());
         new Label(links, SWT.NONE);
         hint(links, "A work package named after a ticket links to this address followed by the ticket key. An "
                 + "element with a property confluenceUrl links to that Confluence page.");
@@ -181,7 +191,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         new Label(output, SWT.NONE).setText("&Language:");
         language = combo(output, "English", "Czech");
         language.setToolTipText("The language of the fixed texts of the output (Contents, Views, Properties...)");
-        new Label(output, SWT.NONE).setText("Element &types:");
+        new Label(output, SWT.NONE).setText("Element t&ypes:");
         typeStyle = combo(output, "As Archi names them: <<Business Process>> Pay",
                 "As HaF writes them: «Process»Pay");
         new Label(output, SWT.NONE).setText("&Work package export:");
@@ -195,17 +205,17 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         Composite pdf = new Composite(output, SWT.NONE);
         GridLayoutFactory.fillDefaults().numColumns(3).applyTo(pdf);
         pdfCover = check(pdf, "C&over page", 1);
-        pdfContents = check(pdf, "Table of c&ontents", 1);
-        pdfLandscape = check(pdf, "&Landscape pages for wide views", 1);
+        pdfContents = check(pdf, "Table of co&ntents", 1);
+        pdfLandscape = check(pdf, "Lan&dscape pages for wide views", 1);
         new Label(output, SWT.NONE).setText("HTML:");
-        htmlSingleFile = check(output, "One self-contained &file per page (pictures and style inside)", 1);
+        htmlSingleFile = check(output, "One self-contained fil&e per page (pictures and style inside)", 1);
         for (Button b : new Button[] { pdfCover, pdfContents, pdfLandscape, htmlSingleFile }) {
             b.addListener(SWT.Selection, e -> generalChanged());
         }
 
         Group entries = group(c, "Element descriptions");
         showViews = check(entries, "Show the &views an element appears on (\"Views: ...\")", 2);
-        showWorkPackages = check(entries, "Show the work &packages that change an element (\"Work packages: ...\")", 2);
+        showWorkPackages = check(entries, "Show the work pac&kages that change an element (\"Work packages: ...\")", 2);
         hidden = field(entries, "&Hide properties:", "internal*, owner",
                 "Properties with these keys are never printed, separated by commas; * at the end matches any ending");
         excluded = field(entries, "Leave out la&bels:", "draft, wip",
@@ -216,6 +226,17 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout = check(tree, "&Ignore layout-only changes (moved boxes, bend points, sizes, fonts, colours)", 2);
         ((GridData) ignoreLayout.getLayoutData()).horizontalIndent = 16;
         marks.addListener(SWT.Selection, e -> ignoreLayout.setEnabled(marks.getSelection()));
+
+        Group backup = group(c, "Autosave");
+        Composite every = new Composite(backup, SWT.NONE);
+        GridLayoutFactory.fillDefaults().numColumns(3).applyTo(every);
+        GridDataFactory.fillDefaults().span(2, 1).applyTo(every);
+        new Label(every, SWT.NONE).setText("A&utosave models with unsaved changes every");
+        autosave = new Spinner(every, SWT.BORDER);
+        autosave.setValues(Prefs.autosaveMinutes(), 0, 120, 0, 1, 5);
+        new Label(every, SWT.NONE).setText("minutes (0: never)");
+        autosave.setToolTipText("A copy goes to Archi's own folder, never over the model's file. When Archi closes or "
+                + "crashes before the model is saved, opening it again offers the changes back.");
         return c;
     }
 
@@ -231,6 +252,7 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         confluenceUrl.setText(Prefs.confluenceUrl());
         confluenceUser.setText(Prefs.confluenceUser());
         confluencePassword.setText(Secrets.confluencePassword());
+        confluenceUrl.addListener(SWT.Modify, e -> updateValid());
         new Label(connection, SWT.NONE);
         hint(connection, "Confluence Data Center or Server. With the user name empty, the password is a personal "
                 + "access token. The password is kept in Eclipse's secure storage, not with the other settings.");
@@ -277,13 +299,13 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
                     result[0] = "Signed in to " + confluence.url() + " as " + name + ".";
                     ok[0] = true;
                 } catch (IOException | RuntimeException e) {
-                    result[0] = e.getMessage() != null ? e.getMessage() : e.toString();
+                    result[0] = Problems.describe(e);
                 } finally {
                     monitor.done();
                 }
             });
         } catch (InvocationTargetException | InterruptedException e) {
-            result[0] = e.toString();
+            result[0] = Problems.describe(e);
         }
         if (ok[0]) {
             MessageDialog.openInformation(getShell(), "Confluence", result[0]);
@@ -387,12 +409,25 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         changed = true;
         try {
             readGeneral().applyTo(settings);
-            setErrorMessage(null);
-            setValid(true);
+            generalProblem = null;
         } catch (IllegalArgumentException e) {
-            setErrorMessage(e.getMessage());
-            setValid(false);
+            generalProblem = e.getMessage();
         }
+        updateValid();
+    }
+
+    /** Shows what is wrong in the General or the Confluence tab, the first found; OK waits until it is corrected. */
+    private void updateValid() {
+        String url = confluenceUrl.getText().strip();
+        String ticket = ticketExample.getText().strip();
+        String problem = generalProblem != null ? generalProblem
+                : !ticket.isEmpty() && !WorkPackages.validName(ticket)
+                        ? "Example ticket: a ticket key such as " + Prefs.DEFAULT_TICKET_EXAMPLE
+                : !url.isEmpty() && !url.matches("(?i)https?://[^/\\s]+\\S*")
+                        ? "Confluence address: it must start with http:// or https://, e.g. https://confluence.example.com"
+                        : null;
+        setErrorMessage(problem);
+        setValid(problem == null);
     }
 
     /** Puts the setting rules into the General tab. */
@@ -412,7 +447,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         hidden.setText(String.join(", ", s.hiddenProperties));
         excluded.setText(String.join(", ", s.excludedLabels));
         showing = false;
-        setValid(true);
+        generalProblem = null;
+        updateValid();
     }
 
     private GeneralSettings readGeneral() {
@@ -663,7 +699,6 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         KeywordTextDialog dialog = new KeywordTextDialog(getShell(), all().format());
         if (dialog.open() == Window.OK) {
             load(dialog.rules());
-            setErrorMessage(null);
         }
     }
 
@@ -724,7 +759,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         ignoreLayout.setEnabled(true);
         showViews.setSelection(true);
         showWorkPackages.setSelection(true);
-        setErrorMessage(null);
+        ticketExample.setText("");
+        autosave.setSelection(5);
         super.performDefaults();
     }
 
@@ -744,6 +780,8 @@ public class DocumentationPreferencePage extends PreferencePage implements IWork
         }
         Prefs.showViews(showViews.getSelection());
         Prefs.showWorkPackages(showWorkPackages.getSelection());
+        Prefs.ticketExample(ticketExample.getText());
+        Prefs.autosaveMinutes(autosave.getSelection());
         if (marks.getSelection() != Prefs.marks() || ignoreLayout.getSelection() != Prefs.ignoreLayout()) {
             Prefs.marks(marks.getSelection());
             Prefs.ignoreLayout(ignoreLayout.getSelection());

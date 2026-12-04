@@ -610,7 +610,13 @@ public final class RichText {
                 inlines.add(new Inline(InlineKind.ASSET, name, null));
                 done = m.start("bareAsset") + name.length();
             } else if (url != null) {
-                url = url.replaceAll("[.,;:!?)\\]]+$", "");
+                String cut = url.replaceAll("[.,;:!?)\\]]+$", "");
+                // a ) that closes a ( of the address is its own, as in https://en.wikipedia.org/wiki/Set_(mathematics)
+                while (url.startsWith(")", cut.length()) && cut.chars().filter(c -> c == '(').count()
+                        > cut.chars().filter(c -> c == ')').count()) {
+                    cut += ")";
+                }
+                url = cut;
                 addText(inlines, text.substring(done, m.start()), rules);
                 inlines.add(new Inline(InlineKind.URL, url, null));
                 done = m.start() + url.length();

@@ -179,7 +179,10 @@ final class HtmlSite {
 
     private static void item(String name, String type, String url, String text, StringBuilder s) {
         String plain = text == null ? "" : text.replaceAll("\\s+", " ").strip();
-        plain = plain.length() > SEARCH_TEXT ? plain.substring(0, SEARCH_TEXT) : plain;
+        // never half of an emoji: the file could not be written
+        plain = plain.length() > SEARCH_TEXT
+                ? plain.substring(0, SEARCH_TEXT - (Character.isHighSurrogate(plain.charAt(SEARCH_TEXT - 1)) ? 1 : 0))
+                : plain;
         s.append("{n:").append(js(name)).append(",t:").append(js(type)).append(",u:").append(js(url))
                 .append(",d:").append(js(plain)).append("},\n");
     }

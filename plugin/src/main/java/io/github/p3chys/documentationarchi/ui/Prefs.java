@@ -22,6 +22,10 @@ final class Prefs {
     private static final String IGNORE_LAYOUT = "marks.ignoreLayout";
     private static final String SHOW_VIEWS = "entry.views";
     private static final String SHOW_WORK_PACKAGES = "entry.workPackages";
+    private static final String TICKET_EXAMPLE = "ticket.example";
+    private static final String AUTOSAVE = "autosave.minutes";
+    /** The ticket the dialogs name as an example of a work package, unless the settings name another. */
+    static final String DEFAULT_TICKET_EXAMPLE = "RBWDP-20025";
     private static final String CONFLUENCE_URL = "confluence.url";
     private static final String CONFLUENCE_USER = "confluence.user";
     private static final String CONFLUENCE_SPACE = "confluence.space";
@@ -40,6 +44,7 @@ final class Prefs {
         store.setDefault(MARKS, true);
         store.setDefault(SHOW_VIEWS, true);
         store.setDefault(SHOW_WORK_PACKAGES, true);
+        store.setDefault(AUTOSAVE, 5);
         for (Format format : Format.values()) {
             store.setDefault(FORMAT + format.name().toLowerCase(Locale.ROOT), Format.defaults().contains(format));
         }
@@ -104,6 +109,26 @@ final class Prefs {
 
     static void showWorkPackages(boolean show) {
         store().setValue(SHOW_WORK_PACKAGES, show);
+    }
+
+    /** How often {@link Autosave} copies models with unsaved changes, in minutes; 0 for never. */
+    static int autosaveMinutes() {
+        return Math.max(0, store().getInt(AUTOSAVE));
+    }
+
+    static void autosaveMinutes(int minutes) {
+        store().setValue(AUTOSAVE, Math.max(0, minutes));
+    }
+
+    /** A ticket key of your Jira that the dialogs show as an example of a work package's name. */
+    static String ticketExample() {
+        String example = store().getString(TICKET_EXAMPLE).strip();
+        return example.isEmpty() ? DEFAULT_TICKET_EXAMPLE : example;
+    }
+
+    /** @param example empty for the default */
+    static void ticketExample(String example) {
+        store().setValue(TICKET_EXAMPLE, example.strip());
     }
 
     /**

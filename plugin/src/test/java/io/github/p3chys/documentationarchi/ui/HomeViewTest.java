@@ -90,6 +90,18 @@ class HomeViewTest {
     }
 
     @Test
+    void menuSaysStopDescribingHereWhenAllSelectedAreDescribedHere() {
+        List<Object> selected = List.copyOf(second.getChildren());
+        assertThat(HomeView.Target.of(selected).label()).isEqualTo("Describe Here");
+        HomeView.toggle(second, List.of(actor)).execute();
+        assertThat(HomeView.Target.of(selected).label()).isEqualTo("Describe Here"); // portal is not yet
+        HomeView.toggle(second, List.of(actor, portal)).execute();
+        assertThat(HomeView.Target.of(selected).label()).isEqualTo("Stop Describing Here");
+        assertThat(HomeView.Target.of(List.of(first.getChildren().get(0), second.getChildren().get(0))))
+                .as("elements of two views").isNull();
+    }
+
+    @Test
     void elementIsDescribedOnItsHomeViewAndThePropertyIsNotShown() {
         IProperty owner = F.createProperty();
         owner.setKey("owner");

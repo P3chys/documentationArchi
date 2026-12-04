@@ -22,8 +22,9 @@ This guide explains every function of the plugin: where to find it, what it need
 7. [Print Order](#7-print-order)
 8. [Work packages (Jira tickets)](#8-work-packages-jira-tickets)
 9. [Change marks in the Models tree](#9-change-marks-in-the-models-tree)
+   - [Check Documentation](#check-documentation)
 10. [Formatting descriptions](#10-formatting-descriptions)
-11. [Documentation Formatting (changing the look)](#11-documentation-formatting-changing-the-look)
+11. [Settings](#11-settings)
 12. [Assets: pictures and files](#12-assets-pictures-and-files)
 13. [Publishing to Confluence](#13-publishing-to-confluence)
 14. [Command line and automation](#14-command-line-and-automation)
@@ -39,13 +40,15 @@ Every right-click command is in the **Documentation** submenu of the context men
 | Function | Where | What it takes | What it gives |
 |----------|-------|---------------|---------------|
 | [Export Documentation...](#5-export-documentation) | Right-click in the Models tree or in a view | A model, folder, views, elements, relationships or work packages; a target folder; the formats | HTML pages, a PDF, Confluence pages and Markdown pages in a folder named after what is exported, optionally uploaded to Confluence |
+| [Show in Preview](#documentation-preview) | Right-click in the Models tree or in a view; **Window > Documentation Preview** | Any object of a model | The object as the HTML export shows it, kept up to date while you edit |
+| [Check...](#check-documentation) | Right-click in the Models tree or in an ArchiMate view | The model of the selection | What is missing or wrong in its documentation, without exporting |
 | [Print Order...](#7-print-order) | Right-click a view (tree or view editor) | A view | The order in which the export describes the view's elements, saved in the model |
 | [Work Packages...](#8-work-packages-jira-tickets) | Right-click anything in a model | A model; selected elements to link | All work packages, what they change and what isn't exported yet; ticks link the selected elements |
 | [Insert Reference...](#10-formatting-descriptions) | Right-click one object | One element, relationship, view, note or the model; the element or view to refer to | A `[[ref:id]]` link at the end of the description, showing the target's current name |
 | [Describe Here](#element-descriptions) | Right-click elements in an ArchiMate view | Elements of the view | The export describes them on this view's page instead of the first that shows them |
 | [Add Asset...](#12-assets-pictures-and-files) | Right-click one object | One element, relationship, view, note or the model; files from disk | The files copied into `Assets`, and a link to them in the description |
 | [Change marks](#9-change-marks-in-the-models-tree) | Models tree (automatic) | Nothing – it watches the model | Dots showing what no export reflects yet |
-| [Settings...](#11-documentation-formatting-changing-the-look) | **Tools > Documentation**, the **Documentation** submenu, **Preferences > Documentation Export** | The Jira address, language, layout; colours, sizes and keywords | What every export holds and how it looks |
+| [Settings...](#11-settings) | **Tools > Documentation**, the **Documentation** submenu, **Preferences > Documentation Export** | The Jira address, language, layout; colours, sizes and keywords; the Confluence connection | What every export holds and how it looks |
 | [User Guide](#4-where-the-functions-are) | **Tools > Documentation**, the **Documentation** submenu | – | This guide, in the web browser |
 | [Command line export](#14-command-line-and-automation) | Archi's command line | A model file and a folder | The same documentation, for CI and scheduled builds |
 
@@ -122,14 +125,14 @@ the selection, in four groups:
 | Group | Command | Models tree | ArchiMate view | Sketch / Canvas view | Shown when |
 |-------|---------|:-----------:|:--------------:|:--------------------:|------------|
 | Export and check | Export... | ✓ | ✓ | ✓ | anything in a model is selected |
-| | Export Profile | ✓ | – | – | the model's rules have [profiles](#export-profiles) |
+| | Export with Profile | ✓ | – | – | the model's rules have [profiles](#export-profiles) |
 | | Show in Preview | ✓ | ✓ | ✓ | anything in a model is selected |
 | | Check... | ✓ | ✓ | – | anything in a model is selected |
 | Work | Work Packages... | ✓ | ✓ | – | anything in a model is selected; with elements selected it links them |
 | | Print Order... | ✓ | ✓ | – | one view (tree), or objects of the view (editor) |
 | Descriptions | Add Asset... | ✓ | ✓ | ✓ | exactly one element, relationship, view, note or the model |
 | | Insert Reference... | ✓ | ✓ | ✓ | exactly one element, relationship, view, note or the model |
-| | Describe Here | – | ✓ | – | the selection holds elements |
+| | Describe Here / Stop Describing Here | – | ✓ | – | the selection holds elements; *Stop* when all are described on this view |
 | Help | Settings... | ✓ | ✓ | ✓ | always: opens **Preferences > Documentation Export** |
 | | User Guide | ✓ | ✓ | ✓ | always: opens this guide in the web browser |
 
@@ -173,9 +176,13 @@ What you right-click decides the content:
 - **Folder** – where the export goes; **Browse...** picks it. The export itself goes into a subfolder named after
   what is exported: the model (`online-insurance`), the work package, the view (`sales-overview`), the element or
   the folder; several views or elements give the first three names and "and 2 more". The PDF has the same name, so
-  exporting one view never replaces the export of another.
+  exporting one view never replaces the export of another. The folder must be a full path, such as
+  `C:\Users\me\Documents`; otherwise **Export** says so and the dialog stays open.
 - **HTML pages**, **PDF document**, **Confluence pages**, **Markdown pages** – the formats. **Export** stays disabled
-  until at least one is ticked. Markdown is not ticked at first; the dialog remembers what you tick.
+  until at least one is ticked and a folder is given. Markdown is not ticked at first; the dialog remembers what you
+  tick.
+- **Publish** – see [Publishing](#publishing-what-the-readers-have). It needs the model saved to a file; until then
+  the box is disabled and says so.
 - **Upload to Confluence under:** – with **Confluence pages** ticked, uploads them after the export, under the page
   that **Choose...** picks; see [Publishing to Confluence](#13-publishing-to-confluence).
 
@@ -319,8 +326,8 @@ relationships to elements outside the view, grouped by type.
   [work package export](#export-a-work-package) is the exception: it links within itself first.
 - **Describe Here** chooses that page yourself: select elements in a view, right-click, **Describe Here**. Whenever
   that view is part of an export, the elements are described on its page; when it isn't, the first page that shows
-  them describes them as usual. **Describe Here** again on elements already described there takes it back;
-  **Edit > Undo** works too. It is kept in the model as a `doc:home` property of the element holding the view's id,
+  them describes them as usual. On elements already described there the menu shows **Stop Describing Here**
+  instead, which takes it back; **Edit > Undo** works too. It is kept in the model as a `doc:home` property of the element holding the view's id,
   which never appears among the element's properties in the export.
 - Elements are described in alphabetical order unless the view has a [print order](#7-print-order).
 - **Groups:** elements that sit in a visual group of the view (Archi's *Group*, not the ArchiMate Grouping) are listed
@@ -426,6 +433,10 @@ object as the HTML export shows it – the same reading of the model, the same f
 
 - It follows the selection in the Models tree and in the views. Changes show half a second after you stop – type a
   description in the Properties view and watch it formatted. The focus stays where you type.
+- Its toolbar has **Refresh**, which reads and draws everything again (the pictures and the formatting rules too),
+  and **Follow Selection**: turn it off to keep the preview on what it shows while you select and edit elsewhere.
+  It still shows changes to that object, and **Show in Preview** and links in the preview still change it. Archi
+  remembers the choice.
 - The picture of a view is drawn again only when something on that view changes (or an element on it is renamed).
 - Click a link to another element or view, or an element in the picture, to show that one. Web links open in your
   browser, and links to the page's assets open the file with its program if it is a document or picture (PDF, Office
@@ -611,8 +622,8 @@ from content until the next export.
 - A view counts as changed when anything on it moves or changes, or an element on it is renamed, because its picture
   changes.
 - PrintOrder elements and their links never get a mark.
-- To hide the marks, untick **Mark in the model tree what no export shows yet** in
-  [Preferences > Documentation Export](#11-documentation-formatting-changing-the-look).
+- To hide the marks, untick **Mark what no export shows yet** (group *Models tree*) in
+  [Preferences > Documentation Export](#11-settings).
 
 ### Publishing: what the readers have
 
@@ -730,16 +741,16 @@ is exported as shown in [Element descriptions](#element-descriptions).
 
 ---
 
-## 11. Documentation Formatting (changing the look)
+## 11. Settings
 
 **Where:** **Tools > Documentation > Settings...**, **Documentation > Settings...** in any context menu, or
 **Preferences > Documentation Export** (the same page). It has three tabs, **General**, **Formatting** and
 **Confluence** (the address, user name and password for uploading, see
 [Publishing to Confluence](#13-publishing-to-confluence)).
 
-**What it gives:** the settings of every later export, in all three formats. They are kept in Archi's preferences on
+**What it gives:** the settings of every later export, in every format. They are kept in Archi's preferences on
 your computer, not in the model – **Save as Project Rules...** at the bottom writes them next to a model so everyone
-gets the same (see [Project rules](#project-rules)). **Edit All as Text...** shows the settings of both tabs as
+gets the same (see [Project rules](#project-rules)). **Edit All as Text...** shows the settings of the General and Formatting tabs as
 [rule lines](#edit-as-text), with the ones no tab shows (profiles, catalogs, fixed texts, page sections).
 
 ### General settings
@@ -747,6 +758,7 @@ gets the same (see [Project rules](#project-rules)). **Edit All as Text...** sho
 | Setting | What it does | Rule line |
 |---------|--------------|-----------|
 | **Jira address** | Work packages named after a ticket link to this address followed by the ticket key, e.g. `https://jira.example.com/browse/` | `jira <address>` |
+| **Example ticket** | A ticket key of your Jira that the dialogs show as an example of a work package's name; empty: `RBWDP-20025` | – (only in your preferences) |
 | **Language** | The language of the fixed texts of the output (English or Czech) | `language cs` |
 | **Element types** | `<<Business Process>> Pay` as Archi names them, or `«Process»Pay` as HaF writes them | `type style haf` |
 | **Work package export** | A page per view and element, or one page: the ticket, then each element it changes | `workpackage one-page` |
@@ -758,6 +770,7 @@ gets the same (see [Project rules](#project-rules)). **Edit All as Text...** sho
 | **Hide properties** | Property keys never printed, separated by commas; `*` at the end matches any ending | `hide property <key>` |
 | **Leave out labels** | Views, elements and relationships labelled `#draft` stay out of every export | `exclude label draft` |
 | **Mark what no export shows yet** | The [change marks](#9-change-marks-in-the-models-tree) in the Models tree, and whether layout-only changes count | this computer only |
+| **Autosave** | Every few minutes (default 5; 0: never) a copy of each model with unsaved changes goes to Archi's own folder, never over the model's file. Saving or closing the model deletes it. If Archi crashes or closes before you save, opening the model again (or starting Archi) offers the changes back: **Restore** opens them as unsaved changes of the model, so its file changes only when you save; **Discard** deletes the copy; **Not Now** asks again next time | this computer only |
 
 The two *Show the ...* ticks and the change marks belong to your computer and apply to every export from it,
 whichever rules file the model has; to leave the views or work packages out for everyone, put an `entry` line
@@ -814,7 +827,7 @@ background or larger size in every version; the editors say so where it matters.
 `#` are explanations and are not kept. An invalid line is reported at the top and **OK** stays disabled until it's
 fixed.
 
-<p align="center"><img src="images/keywords-as-text.png" width="703" alt="Keywords as Text dialog"></p>
+<p align="center"><img src="images/keywords-as-text.png" width="703" alt="All Settings as Text dialog"></p>
 
 ```text
 panel warning Open question            a line "Open question: ..." becomes a warning panel
@@ -894,7 +907,7 @@ Names and values with spaces are quoted. A mistake is reported with the file and
 is a folder or view that does not exist, when the export runs.
 
 In Archi, the export dialog has a **Profile** list ("(none)" first). Choosing one fills in and locks what the profile
-sets. The context menu of the model has **Export Profile**, with one entry per profile; it runs the profile without
+sets. The context menu of the model has **Documentation > Export with Profile**, with one entry per profile; it runs the profile without
 the dialog (what the profile does not set comes from the last export dialog), and replaces the files in the folder.
 On the command line: `--documentation.profile <name>`; `--documentation.folder` is then optional when the profile has
 `output=`, and any option given explicitly overrides the profile's setting.
@@ -1030,7 +1043,8 @@ under it, so the uploaded pages form the same tree as the folders.
 1. **Preferences > Documentation Export**, tab **Confluence**: the **Address** (`https://confluence.example.com`),
    your **User name** and **Password**. Leave the user name empty to give a personal access token as the password.
    **Test Connection** signs in and says as whom. The password is kept in Eclipse's secure storage,
-   never with the other settings or in the model.
+   never with the other settings or in the model. The address must start with `http://` or `https://`; the page says
+   so until it does.
 2. In the export dialog, tick **Confluence pages**, then **Upload to Confluence under:**. The first time, a window
    asks for the **Space key**: the key in the space's address (`ARCH` in `https://confluence.example.com/display/ARCH/`).
    The keys used last are in its list. **Open** (or Enter) reads that space alone, never all of Confluence; expand it
@@ -1086,7 +1100,8 @@ Archi -application com.archimatetool.commandline.app -consoleLog -nosplash \
 
 | Option | Meaning |
 |--------|---------|
-| `--documentation.folder` | export the whole model's documentation to this folder; default: `output=` of the profile, else the environment variable `HAF_OUT_DIR`, else a new folder `documentation-...` in the temporary folder (the log says which) |
+| `--documentation.folder` | export the whole model's documentation to this folder; default: `output=` of the profile, else the environment variable `HAF_OUT_DIR` (or the one `--documentation.folder-variable` names), else a new folder `documentation-...` in the temporary folder (the log says which) |
+| `--documentation.folder-variable NAME` | the environment variable read for the folder when neither `--documentation.folder` nor the profile names one; default: `HAF_OUT_DIR` |
 | `--documentation.formats` | comma separated `html`, `pdf`, `confluence`, `markdown`; default: `html,pdf,confluence` |
 | `--documentation.workPackages KEY[,KEY]` | only these work packages: names, or the ticket key a name starts with (`RBWDP-20025`) |
 | `--documentation.views a,b` | only these views: names or ids |
@@ -1148,10 +1163,9 @@ Missing assets are logged as errors, and with `--documentation.strict` they fail
 | The menu entries don't appear | Restart Archi after installing. Check **Help > Manage Plug-ins...** lists documentationArchi. On Windows, don't start Archi from PowerShell 7 from the Microsoft Store (see [Installation](#2-installation)). |
 | *Save the model first: its assets are kept in the Assets folder next to the model file.* | **Add Asset...** needs the model saved to a file. Save it and try again. |
 | *The work package ... changes no elements yet.* | Link elements to it in **Work Packages...** first (select the elements, then open it). |
-| *Select the elements a work package changes (work packages themselves can't be linked).* | Select ordinary elements, not work packages. |
 | *The selection spans several models.* | Select objects of one model only. |
 | *The view shows no elements to order.* | The view holds only notes, groups or references; there is nothing for the print order. |
 | A picture shows as *[missing asset: name]* in red | The file isn't in `Assets`, the name matches several files (use its path), or it links outside `Assets`. The export's final message lists each case. |
 | The PDF can't show an SVG | SVG files become links to the copy in `assets/` next to the PDF. Use PNG for pictures that must appear in the PDF. |
 | Old plugin still active after an upgrade | Uninstall the old version in **Manage Plug-ins** before installing the new one, then restart. |
-| The change marks are distracting | Untick **Mark in the model tree what no export shows yet** in **Preferences > Documentation Export**. |
+| The change marks are distracting | Untick **Mark what no export shows yet** (group *Models tree*) in **Preferences > Documentation Export > General**. |

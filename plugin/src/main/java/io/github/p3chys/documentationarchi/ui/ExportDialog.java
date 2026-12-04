@@ -1,5 +1,7 @@
 package io.github.p3chys.documentationarchi.ui;
 
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -9,6 +11,7 @@ import java.util.Set;
 
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.IDialogConstants;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridLayout;
@@ -78,7 +81,7 @@ final class ExportDialog extends Dialog {
 
         Combo profileCombo = null;
         if (!profiles.isEmpty()) {
-            new Label(c, SWT.NONE).setText("Profile:");
+            new Label(c, SWT.NONE).setText("P&rofile:");
             profileCombo = new Combo(c, SWT.READ_ONLY);
             List<String> names = new ArrayList<>(List.of("(none)"));
             profiles.forEach(p -> names.add(p.name));
@@ -89,12 +92,14 @@ final class ExportDialog extends Dialog {
             GridDataFactory.fillDefaults().span(2, 1).applyTo(profileCombo);
         }
 
-        new Label(c, SWT.NONE).setText("Folder:");
+        new Label(c, SWT.NONE).setText("&Folder:");
         folderText = new Text(c, SWT.BORDER);
         folderText.setText(Prefs.folder());
+        folderText.setToolTipText("The export goes into a folder named after what is exported, inside this one");
+        folderText.addListener(SWT.Modify, e -> updateOk());
         GridDataFactory.fillDefaults().grab(true, false).hint(380, SWT.DEFAULT).applyTo(folderText);
         browse = new Button(c, SWT.PUSH);
-        browse.setText("Browse...");
+        browse.setText("&Browse...");
         browse.addListener(SWT.Selection, e -> {
             DirectoryDialog dialog = new DirectoryDialog(getShell());
             dialog.setFilterPath(folderText.getText());
@@ -105,15 +110,16 @@ final class ExportDialog extends Dialog {
         });
 
         Set<Format> selected = Prefs.formats();
-        format(c, Format.HTML, "HTML pages", selected);
-        format(c, Format.PDF, "PDF document", selected);
-        format(c, Format.CONFLUENCE, "Confluence pages (storage format, with an upload script)", selected);
-        format(c, Format.MARKDOWN, "Markdown pages (for a Git repository or a wiki)", selected);
+        format(c, Format.HTML, "H&TML pages", selected);
+        format(c, Format.PDF, "&PDF document", selected);
+        format(c, Format.CONFLUENCE, "&Confluence pages (storage format, with an upload script)", selected);
+        format(c, Format.MARKDOWN, "&Markdown pages (for a Git repository or a wiki)", selected);
         uploadRow(c);
 
         // never remembered: publishing is a decision each time
         publishButton = new Button(c, SWT.CHECK);
-        publishButton.setText("Publish: this export is what the readers get (noted next to the model, for the whole team)");
+        publishButton.setText("Publ&ish: this export is what the readers get (noted next to the model, for the whole team)"
+                + (canPublish ? "" : " - save the model first")); // a disabled box shows no tooltip
         publishButton.setToolTipText("Notes what this export shows in the file documentation.published next to the model "
                 + "file. The model tree then marks what the published documentation doesn't show yet, for everyone the "
                 + "file is shared with, and later exports of the whole model list what changed since.");
@@ -244,18 +250,40 @@ final class ExportDialog extends Dialog {
 
     @Override
     protected void createButtonsForButtonBar(Composite parent) {
-        createButton(parent, IDialogConstants.OK_ID, "Export", true);
+        createButton(parent, IDialogConstants.OK_ID, "&Export", true);
         createButton(parent, IDialogConstants.CANCEL_ID, IDialogConstants.CANCEL_LABEL, false);
         updateOk();
     }
 
     private void updateOk() {
-        getButton(IDialogConstants.OK_ID).setEnabled(!broken
-                && formatButtons.values().stream().anyMatch(Button::getSelection));
+        Button ok = getButton(IDialogConstants.OK_ID);
+        if (ok != null) { // the folder field is filled before the buttons are made
+            ok.setEnabled(!broken && !folderText.getText().isBlank()
+                    && formatButtons.values().stream().anyMatch(Button::getSelection));
+        }
+    }
+
+    /** What is wrong with the folder typed, null if nothing; a profile's own folder is taken as it is. */
+    private String folderProblem() {
+        if (!folderText.isEnabled()) {
+            return null;
+        }
+        try {
+            return Path.of(folderText.getText().strip()).isAbsolute() ? null
+                    : "Give the full path of the folder, such as " + System.getProperty("user.home");
+        } catch (InvalidPathException e) {
+            return "The folder is not a valid path: " + e.getMessage();
+        }
     }
 
     @Override
     protected void okPressed() {
+        String problem = folderProblem();
+        if (problem != null) { // the dialog stays open, with everything as it was typed
+            MessageDialog.openError(getShell(), "Export Documentation", problem);
+            folderText.setFocus();
+            return;
+        }
         folder = folderText.getText().strip();
         formats = EnumSet.noneOf(Format.class);
         formatButtons.forEach((format, button) -> {
